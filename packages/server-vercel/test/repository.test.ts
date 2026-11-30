@@ -23,9 +23,11 @@ describe("book import SQL", () => {
   it("builds one batched upsert", () => {
     const sql = goodreadsBookInsertSql(2);
     expect(sql.match(/INSERT INTO goodreads_books/g)).toHaveLength(1);
-    expect(sql).toContain("($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)");
     expect(sql).toContain(
-      "($14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)",
+      "($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::text[])",
+    );
+    expect(sql).toContain(
+      "($15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28::text[])",
     );
     expect(sql.match(/ON CONFLICT/g)).toHaveLength(1);
     expect(() => goodreadsBookInsertSql(101)).toThrow();
@@ -70,6 +72,36 @@ describe("Postgres library repository", () => {
     await expect(repository.list("auth-1", "read", 10)).resolves.toEqual([
       expect.objectContaining({ title: "Updated title", rating: 5 }),
     ]);
+  });
+
+  it("lists and searches custom shelves stored beside the exclusive shelf", async () => {
+    await repository.saveProfile(
+      "auth-1",
+      "42",
+      "https://www.goodreads.com/user/show/42",
+    );
+    await repository.importBooks("auth-1", [
+      {
+        goodreadsId: "9",
+        title: "Paper Lantern",
+        author: "Mina Cole",
+        shelf: "read",
+        shelves: ["read", "night-reads", "favorites"],
+        source: "csv",
+      },
+    ]);
+
+    await expect(repository.shelves("auth-1")).resolves.toEqual([
+      "favorites",
+      "night-reads",
+      "read",
+    ]);
+    await expect(repository.list("auth-1", "night-reads", 10)).resolves.toEqual(
+      [expect.objectContaining({ title: "Paper Lantern", shelf: "read" })],
+    );
+    await expect(repository.search("auth-1", "favorites", 10)).resolves.toEqual(
+      [expect.objectContaining({ title: "Paper Lantern" })],
+    );
   });
 
   it("upserts duplicate books in one batch and continues across batches", async () => {

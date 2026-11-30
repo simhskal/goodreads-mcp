@@ -16,6 +16,20 @@ describe("CSV import", () => {
         shelf: "read",
         rating: 4,
         review: "Loved it, truly",
+        shelves: ["read"],
+      }),
+    ]);
+  });
+
+  it("keeps custom shelves from a Goodreads export", () => {
+    const csv = [
+      "Book Id,Title,Author,Bookshelves,Exclusive Shelf,My Rating",
+      '8,Lantern,Mina Cole,"night-reads, favorites",read,5',
+    ].join("\n");
+    expect(parseGoodreadsCsv(csv)).toEqual([
+      expect.objectContaining({
+        shelf: "read",
+        shelves: ["read", "night-reads", "favorites"],
       }),
     ]);
   });

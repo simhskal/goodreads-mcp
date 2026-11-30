@@ -1,0 +1,2 @@
+ALTER TABLE goodreads_books
+  ADD COLUMN IF NOT EXISTS shelves TEXT[] NOT NULL DEFAULT '{}';

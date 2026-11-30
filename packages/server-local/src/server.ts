@@ -1,6 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { errorResult, jsonResult } from "./result.js";
+import { serverVersion } from "./version.js";
+
+export function serverImplementation(): { name: string; version: string } {
+  return { name: "goodreads-mcp", version: serverVersion };
+}
 
 export interface LibraryTools {
   listShelves(): Promise<unknown>;
@@ -70,7 +75,8 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
     "list_shelves",
     {
       title: "List Goodreads shelves",
-      description: "List the shelves visible in the user's Goodreads RSS feed.",
+      description:
+        "List shelves from the user's Goodreads library export and RSS feed, including custom shelves.",
       inputSchema: {},
     },
     tool(() => library.listShelves()),
@@ -160,7 +166,7 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
     {
       title: "Get reading statistics",
       description:
-        "Calculate books read, pages, ratings, monthly pace, and top authors from the RSS-visible library.",
+        "Calculate books read, pages, ratings, monthly pace, and top authors from the connected library.",
       inputSchema: {
         year: z
           .number()
@@ -185,7 +191,7 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
     {
       title: "Search Goodreads library",
       description:
-        "Search the user's RSS-visible Goodreads books by title, author, ISBN, or shelf.",
+        "Search the user's Goodreads books by title, author, ISBN, or shelf, including custom shelves.",
       inputSchema: {
         query: searchQueryInput,
         limit,
@@ -205,7 +211,7 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
     {
       title: "Get book details",
       description:
-        "Find a book in the user's library by ISBN or exact title and enrich ISBN lookups with Open Library metadata.",
+        "Find a book in the user's library by ISBN or exact title and enrich a found book with Open Library metadata. Unknown books return found: false.",
       inputSchema: {
         isbn: isbnInput,
         title: titleInput,
@@ -227,11 +233,5 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
 }
 
 export function createServer(library: LibraryTools): McpServer {
-  return registerTools(
-    new McpServer({
-      name: "goodreads-mcp",
-      version: "0.1.0",
-    }),
-    library,
-  );
+  return registerTools(new McpServer(serverImplementation()), library);
 }

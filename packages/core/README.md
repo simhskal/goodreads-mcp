@@ -95,15 +95,23 @@ preserved when an RSS record is fresher but less complete.
 caches concurrent requests for each shelf during the lifetime of the service:
 
 ```ts
-import { GoodreadsRssLibraryService } from "@organized-chaos/goodreads-mcp-core";
+import {
+  GoodreadsRssLibraryService,
+  parseGoodreadsCsv,
+} from "@organized-chaos/goodreads-mcp-core";
 
 const service = new GoodreadsRssLibraryService({
   userId: "12345678",
   rssKey: process.env.GOODREADS_RSS_KEY,
+  books: parseGoodreadsCsv(csv),
 });
 
 const currentlyReading = await service.getCurrentlyReading(10);
 ```
+
+Pass `books` from `parseGoodreadsCsv` to answer from a library export. If RSS
+fails and `books` was provided, the service uses that export. `csv` is the
+export text.
 
 ## Data model
 
@@ -116,6 +124,7 @@ types. `Book.source` is either `"rss"` or `"csv"`.
 - Goodreads credentials are not accepted by this package. Use an RSS key, not
   a Goodreads password or session cookie.
 - Goodreads RSS is a live, shelf-scoped source with a roughly 100-item limit.
+  Shelf feeds currently return 404; a CSV export is the working full-library source.
 - CSV import is manual and is the supported path for complete library history.
 - Open Library is used only for optional ISBN metadata enrichment.
 - RSS keys can appear in request URLs. Do not log generated URLs or full error

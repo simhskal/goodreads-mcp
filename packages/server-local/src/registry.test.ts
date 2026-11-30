@@ -19,12 +19,14 @@ interface ServerJson {
   name: string;
   description: string;
   version: string;
+  repository?: { url: string; source: string; subfolder?: string };
   packages: Array<{
     registryType: string;
     registryBaseUrl?: string;
     identifier: string;
     version: string;
     transport: { type: string };
+    environmentVariables?: Array<{ name: string }>;
   }>;
   remotes: Array<{ type: string; url: string }>;
 }
@@ -54,6 +56,14 @@ describe("MCP registry metadata", () => {
       version: packageJson.version,
       transport: { type: "stdio" },
     });
+    expect(serverJson.repository).toMatchObject({
+      url: "https://github.com/simhskal/goodreads-mcp",
+      source: "github",
+      subfolder: "packages/server-local",
+    });
+    expect(
+      serverJson.packages[0]?.environmentVariables?.map((entry) => entry.name),
+    ).toEqual(["GOODREADS_USER_ID", "GOODREADS_RSS_KEY", "GOODREADS_CSV_PATH"]);
     expect(serverJson.remotes).toEqual([
       {
         type: "streamable-http",

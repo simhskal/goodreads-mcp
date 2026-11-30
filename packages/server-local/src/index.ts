@@ -3,7 +3,7 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createGoodreadsBrowser } from "./browser-setup.js";
 import { readConfig } from "./config.js";
-import { GoodreadsLibraryService } from "./library-service.js";
+import { openLocalLibrary } from "./library-service.js";
 import { createServer } from "./server.js";
 import { runSetup, type SetupClient } from "./setup.js";
 
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
   }
 
   const config = readConfig();
-  const server = createServer(new GoodreadsLibraryService(config));
+  const server = createServer(await openLocalLibrary(config));
   await server.connect(new StdioServerTransport());
 }
 

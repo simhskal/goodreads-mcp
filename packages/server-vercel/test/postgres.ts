@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import type { Database } from "../src/repository.js";
@@ -8,11 +8,13 @@ export async function createTestDatabase(): Promise<{
   db: Database;
 }> {
   const pg = new PGlite();
-  for (const name of [
-    "0001_better_auth.sql",
-    "0002_goodreads_storage.sql",
-    "0003_abuse_controls.sql",
-  ]) {
+  const directory = fileURLToPath(
+    new URL("../../../migrations/", import.meta.url),
+  );
+  const names = (await readdir(directory))
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  for (const name of names) {
     const migration = await readFile(
       fileURLToPath(new URL(`../../../migrations/${name}`, import.meta.url)),
       "utf8",

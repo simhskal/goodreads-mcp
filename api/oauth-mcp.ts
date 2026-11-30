@@ -5,7 +5,10 @@ import {
   errorResult,
   jsonResult,
 } from "../packages/server-local/src/result.js";
-import { registerTools } from "../packages/server-local/src/server.js";
+import {
+  registerTools,
+  serverImplementation,
+} from "../packages/server-local/src/server.js";
 import {
   getDatabase,
   guardAbuse,
@@ -69,7 +72,7 @@ function mcpRoute(auth: GoodreadsAuth) {
           );
         },
         {
-          serverInfo: { name: "goodreads-mcp", version: "0.1.0" },
+          serverInfo: serverImplementation(),
           maxSubscriptions: 0,
           verboseLogs: process.env.NODE_ENV !== "production",
         },
