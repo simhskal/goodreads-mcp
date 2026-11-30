@@ -6,6 +6,7 @@ import { anonymous, jwt } from "better-auth/plugins";
 import {
   authBasePath,
   authSecret,
+  legacyMcpResource,
   mcpResource,
   publicBaseUrl,
 } from "./config.js";
@@ -58,8 +59,16 @@ function createAuth() {
         consentPage: "/consent",
         resource: mcpResource(),
         scopes: [...scopes],
-        resources: [{ identifier: mcpResource(), allowedScopes: [...scopes] }],
-        clientRegistrationDefaultResources: [mcpResource()],
+        // Both URLs are this server. A token is still bound to the one resource
+        // the client requested; /mcp does not accept an /oauth/mcp token.
+        resources: [mcpResource(), legacyMcpResource()].map((identifier) => ({
+          identifier,
+          allowedScopes: [...scopes],
+        })),
+        clientRegistrationDefaultResources: [
+          mcpResource(),
+          legacyMcpResource(),
+        ],
         clientRegistrationDefaultScopes: [...scopes],
         allowDynamicClientRegistration: true,
         // MCP clients register before the reader signs in. Registration stays

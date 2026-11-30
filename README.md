@@ -19,10 +19,12 @@ request header.
 Hosted endpoint:
 [`https://goodreads-mcp-chi.vercel.app/oauth/mcp`](https://goodreads-mcp-chi.vercel.app/oauth/mcp)
 
-`/mcp` on this shared host permanently redirects to `/oauth/mcp` with HTTP
-308, which keeps the request method, body, and query string. A health
-check that does not open a database connection is at
-[`/health`](https://goodreads-mcp-chi.vercel.app/health).
+Clients already configured with
+[`https://goodreads-mcp-chi.vercel.app/mcp`](https://goodreads-mcp-chi.vercel.app/mcp)
+sign in against that URL. It is a separate OAuth resource from `/oauth/mcp`:
+discovery, the token audience, and the protected-resource metadata all use the
+URL the client was given. A health check that does not open a database
+connection is at [`/health`](https://goodreads-mcp-chi.vercel.app/health).
 
 ### Claude
 
@@ -297,8 +299,9 @@ marks that request so the route handler does not count it a second time. The
 handlers apply the same limits when the mark is absent, including a stateless
 deployment that has none of those secrets. Each route has a per-IP window and,
 when the request carries one, a per-credential window. Credentials
-are the Goodreads user id on `/mcp`, the bearer token on `/oauth/mcp`, and the
-Better Auth session cookie or bearer token on `/connect` and `/api/auth/*`.
+are the bearer token on `/mcp` and `/oauth/mcp` when the request sends one,
+otherwise the Goodreads user id on header-auth `/mcp`, and the Better Auth
+session cookie or bearer token on `/connect` and `/api/auth/*`.
 The limiter stores a SHA-256 digest of that credential. It does not store the
 RSS key, access token, or session token. Anonymous sign-in
 (`/api/auth/sign-in/anonymous`) and dynamic client registration
@@ -343,7 +346,7 @@ Workspace layout:
 packages/core           RSS, CSV, library queries, stats, Open Library
 packages/server-local   stdio MCP server published as @organized-chaos/goodreads-mcp
 packages/server-vercel  OAuth, Postgres storage, and hosted library service
-api/server.ts           Stateless Vercel endpoint at /mcp (308 to /oauth/mcp on the shared host)
+api/server.ts           Vercel endpoint at /mcp (OAuth on the shared host, headers when self-hosted)
 api/oauth-mcp.ts        OAuth Vercel Streamable HTTP endpoint at /oauth/mcp
 api/health.ts           Config health check; does not open a database connection
 ```

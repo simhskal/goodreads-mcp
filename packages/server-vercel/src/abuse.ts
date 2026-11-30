@@ -423,6 +423,10 @@ function credentialForRequest(
 ): string | null {
   switch (surface) {
     case "mcp": {
+      // OAuth calls on the legacy path present a bearer token. Header-auth
+      // deployments still present the Goodreads user id and no bearer token.
+      const bearer = bearerToken(headers.get("authorization"));
+      if (bearer) return `bearer:${bearer}`;
       const userId = headers.get("x-goodreads-user-id")?.trim();
       return userId ? `goodreads-user:${userId}` : null;
     }
