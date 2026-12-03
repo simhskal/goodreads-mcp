@@ -9,7 +9,7 @@ export interface Database {
   transaction?<T>(fn: (db: Database) => Promise<T>): Promise<T>;
 }
 
-const BOOK_COLUMNS = 13;
+const BOOK_COLUMNS = 14;
 const BOOK_IMPORT_BATCH = 100;
 const MAX_IMPORT_BOOKS = 50_000;
 
@@ -22,22 +22,24 @@ export function goodreadsBookInsertSql(rowCount: number): string {
     throw new Error("Book import batch must contain between 1 and 100 rows.");
   }
   const tuples = Array.from({ length: rowCount }, (_, row) => {
-    const values = Array.from(
-      { length: BOOK_COLUMNS },
-      (_, column) => `$${row * BOOK_COLUMNS + column + 1}`,
-    );
+    const values = Array.from({ length: BOOK_COLUMNS }, (_, column) => {
+      const placeholder = `$${row * BOOK_COLUMNS + column + 1}`;
+      return column === BOOK_COLUMNS - 1
+        ? `${placeholder}::text[]`
+        : placeholder;
+    });
     return `(${values.join(",")})`;
   });
   return `INSERT INTO goodreads_books
       (auth_user_id, goodreads_id, title, author, isbn, isbn13, shelf,
-       rating, average_rating, date_read, date_added, review, source)
+       rating, average_rating, date_read, date_added, review, source, shelves)
      VALUES ${tuples.join(",")}
      ON CONFLICT (auth_user_id, goodreads_id, shelf, source) DO UPDATE SET
        title = EXCLUDED.title, author = EXCLUDED.author,
        isbn = EXCLUDED.isbn, isbn13 = EXCLUDED.isbn13,
        rating = EXCLUDED.rating, average_rating = EXCLUDED.average_rating,
        date_read = EXCLUDED.date_read, date_added = EXCLUDED.date_added,
-       review = EXCLUDED.review`;
+       review = EXCLUDED.review, shelves = EXCLUDED.shelves`;
 }
 
 export class LibraryRepository {
@@ -91,7 +93,13 @@ export class LibraryRepository {
 
   async shelves(authUserId: string): Promise<string[]> {
     const result = await this.db.query<{ shelf: string }>(
-      "SELECT DISTINCT shelf FROM goodreads_books WHERE auth_user_id = $1 ORDER BY shelf",
+      `SELECT name AS shelf FROM (
+         SELECT shelf AS name FROM goodreads_books WHERE auth_user_id = $1
+         UNION
+         SELECT unnest(shelves) AS name FROM goodreads_books WHERE auth_user_id = $1
+       ) AS shelf_names
+       WHERE name <> ''
+       ORDER BY name`,
       [authUserId],
     );
     return result.rows.map(({ shelf }) => shelf);
@@ -102,7 +110,7 @@ export class LibraryRepository {
       `SELECT title, author, isbn, isbn13, shelf, rating,
         average_rating AS "averageRating", date_read AS "dateRead",
         date_added AS "dateAdded"
-       FROM goodreads_books WHERE auth_user_id = $1 AND shelf = $2
+       FROM goodreads_books WHERE auth_user_id = $1 AND (shelf = $2 OR $2 = ANY(shelves))
        ORDER BY COALESCE(date_read, date_added) DESC NULLS LAST LIMIT $3`,
       [authUserId, shelf, limit],
     );
@@ -114,7 +122,13 @@ export class LibraryRepository {
       `SELECT title, author, isbn, isbn13, shelf, rating,
         date_read AS "dateRead"
        FROM goodreads_books
-       WHERE auth_user_id = $1 AND (title ILIKE $2 OR author ILIKE $2)
+       WHERE auth_user_id = $1 AND (
+         title ILIKE $2 OR author ILIKE $2 OR shelf ILIKE $2
+         OR EXISTS (
+           SELECT 1 FROM unnest(shelves) AS shelf_name
+           WHERE shelf_name ILIKE $2
+         )
+       )
        ORDER BY title LIMIT $3`,
       [authUserId, `%${escapeLike(query)}%`, limit],
     );
@@ -384,6 +398,7 @@ function bookValues(authUserId: string, book: StoredBook): unknown[] {
     book.dateAdded ?? null,
     book.review ?? null,
     book.source,
+    book.shelves ?? [],
   ];
 }
 

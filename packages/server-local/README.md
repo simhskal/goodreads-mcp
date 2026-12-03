@@ -72,10 +72,16 @@ export GOODREADS_RSS_KEY=your-rss-key
 npx -y @organized-chaos/goodreads-mcp
 ```
 
-The RSS key is optional when your Goodreads feed is public. You can also set
-`GOODREADS_CSV_PATH` to a Goodreads library export for complete local history.
-Treat the RSS key like a password and keep it out of source control, logs, and
-screenshots.
+The RSS key is optional when your Goodreads feed is public. Shelf RSS currently
+returns 404, so point `GOODREADS_CSV_PATH` at a Goodreads library export. That
+file can be the only setting: the server reads it for every tool, including
+custom shelves, and uses it when an RSS request fails. Treat the RSS key like
+a password and keep it out of source control, logs, and screenshots.
+
+```sh
+export GOODREADS_CSV_PATH="$HOME/goodreads_library_export.csv"
+npx -y @organized-chaos/goodreads-mcp
+```
 
 ### Claude Code
 
@@ -110,8 +116,9 @@ searching your library, and looking up book metadata through Open Library.
 
 ## Goodreads data limits
 
-Goodreads RSS feeds contain roughly the most recent 100 books on a shelf. Use a
-Goodreads CSV export with `GOODREADS_CSV_PATH` when you need complete history.
+Goodreads RSS feeds contain roughly the most recent 100 books on a shelf, and
+they currently return 404. Use a Goodreads CSV export with `GOODREADS_CSV_PATH`
+for complete history, including custom shelves and reviews.
 
 ## License
 

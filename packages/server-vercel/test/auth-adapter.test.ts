@@ -25,6 +25,7 @@ vi.mock("pg", async () => {
     "0001_better_auth.sql",
     "0002_goodreads_storage.sql",
     "0003_abuse_controls.sql",
+    "0004_book_shelves.sql",
   ]) {
     const sql = await readFile(
       fileURLToPath(new URL(`../../../migrations/${name}`, import.meta.url)),

@@ -4,10 +4,12 @@
   "outputDirectory": "public",
   "functions": {
     "api/server.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "packages/server-local/package.json"
     },
     "api/oauth-mcp.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "packages/server-local/package.json"
     },
     "api/cron/purge-unused.ts": {
       "maxDuration": 60

@@ -2,14 +2,47 @@ import type { Book } from "./types.js";
 import {
   clean,
   normalizeIsbn,
+  normalizeShelfName,
   parseDate,
   parseNumber,
+  parseShelfList,
   stableBookId,
+  userRating,
 } from "./util.js";
 
+export const MAX_CSV_BYTES = 10_000_000;
 export const MAX_CSV_DATA_ROWS = 50_000;
 export const MAX_CSV_FIELD_LENGTH = 100_000;
 export const MAX_CSV_COLUMNS = 64;
+
+/**
+ * Goodreads writes ISBN cells as spreadsheet formulas (`="978..."` or `=""`)
+ * so Excel keeps them as text. Quoted CSV exports can also arrive as
+ * `="978..."`.
+ */
+export function unwrapSpreadsheetText(
+  value: string | undefined,
+): string | undefined {
+  const trimmed = clean(value);
+  if (!trimmed) return undefined;
+  const formula = /^="([\s\S]*)"$/.exec(trimmed);
+  return formula ? clean(formula[1]) : trimmed;
+}
+
+function reviewText(value: string | undefined): string | undefined {
+  const cleaned = clean(value);
+  if (!cleaned) return undefined;
+  return clean(
+    cleaned
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'"),
+  );
+}
 
 function rows(input: string): string[][] {
   const result: string[][] = [];
@@ -78,27 +111,24 @@ export function parseGoodreadsCsv(input: string): Book[] {
       );
       const title = clean(record["Title"]) ?? "Untitled";
       const author = clean(record["Author"]) ?? "Unknown author";
-      const isbn = normalizeIsbn(record["ISBN"]);
-      const isbn13 = normalizeIsbn(record["ISBN13"]);
+      const isbn = normalizeIsbn(unwrapSpreadsheetText(record["ISBN"]));
+      const isbn13 = normalizeIsbn(unwrapSpreadsheetText(record["ISBN13"]));
       const goodreadsBookId = clean(record["Book Id"]);
-      const shelves = (record["Bookshelves"] ?? "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const exclusiveShelf = clean(record["Exclusive Shelf"]);
-      const shelf = exclusiveShelf ?? shelves[0] ?? "read";
+      const shelfNames = parseShelfList(record["Bookshelves"]);
+      const exclusiveShelf = normalizeShelfName(record["Exclusive Shelf"]);
+      const shelf = exclusiveShelf ?? shelfNames[0] ?? "read";
       const book: Book = { id: "", title, author, shelf, source: "csv" };
       const optional: Record<string, unknown> = {
         additionalAuthors: clean(record["Additional Authors"])
           ?.split(",")
           .map((v) => v.trim())
           .filter(Boolean),
-        shelves: [...new Set([shelf, ...shelves])],
+        shelves: [...new Set([shelf, ...shelfNames])],
         isbn,
         isbn13,
         goodreadsBookId,
         exclusiveShelf,
-        rating: parseNumber(record["My Rating"]),
+        rating: userRating(parseNumber(record["My Rating"])),
         averageRating: parseNumber(record["Average Rating"]),
         publisher: clean(record["Publisher"]),
         binding: clean(record["Binding"]),
@@ -108,7 +138,7 @@ export function parseGoodreadsCsv(input: string): Book[] {
         ),
         dateRead: parseDate(record["Date Read"]),
         dateAdded: parseDate(record["Date Added"]),
-        review: clean(record["My Review"]),
+        review: reviewText(record["My Review"]),
         readCount: parseNumber(record["Read Count"]),
         ownedCopies: parseNumber(record["Owned Copies"]),
       };

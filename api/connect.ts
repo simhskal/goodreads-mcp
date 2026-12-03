@@ -1,3 +1,4 @@
+import { MAX_CSV_BYTES } from "../packages/core/src/csv.js";
 import {
   logInternalError,
   safeClientMessage,
@@ -57,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
     );
     const csv = form.get("library");
     if (csv instanceof File && csv.size) {
-      if (csv.size > 10_000_000)
+      if (csv.size > MAX_CSV_BYTES)
         throw new Error("CSV exports must be no larger than 10 MB.");
       await repository.importBooks(
         session.user.id,

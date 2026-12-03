@@ -5,7 +5,9 @@ import {
   normalizeIsbn,
   parseDate,
   parseNumber,
+  parseShelfList,
   stableBookId,
+  userRating,
 } from "./util.js";
 
 const entityMap: Record<string, string> = {
@@ -56,6 +58,7 @@ export function parseGoodreadsRss(xml: string, shelf = "read"): Book[] {
     const isbn13 = normalizeIsbn(tag(item, "isbn13"));
     const goodreadsBookId = clean(tag(item, "book_id"));
     const url = tag(item, "link");
+    const userShelves = parseShelfList(tag(item, "user_shelves"));
     const book: Book = {
       id: "",
       title,
@@ -72,7 +75,9 @@ export function parseGoodreadsRss(xml: string, shelf = "read"): Book[] {
         tagOrAttribute(item, "book_large_image_url") ??
         tagOrAttribute(item, "book_medium_image_url") ??
         tagOrAttribute(item, "book_image_url"),
-      rating: parseNumber(tag(item, "user_rating")),
+      exclusiveShelf: shelf,
+      shelves: [...new Set([shelf, ...userShelves])],
+      rating: userRating(parseNumber(tag(item, "user_rating"))),
       averageRating: parseNumber(tag(item, "average_rating")),
       dateRead: parseDate(tag(item, "user_read_at")),
       dateAdded: parseDate(tag(item, "user_date_added")),

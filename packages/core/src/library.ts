@@ -9,24 +9,26 @@ function identity(book: Book): string {
   );
 }
 
+function mergeBook(previous: Book, next: Book): Book {
+  const shelves = [
+    ...new Set([...(previous.shelves ?? []), ...(next.shelves ?? [])]),
+  ];
+  const merged: Book = { ...previous, ...next };
+  // CSV is authoritative for full-history fields; RSS contributes fresher live state.
+  if (next.source === "rss" && previous.source === "csv") {
+    if (previous.review !== undefined) merged.review = previous.review;
+    merged.source = "csv";
+  }
+  if (shelves.length > 0) merged.shelves = shelves;
+  return merged;
+}
+
 export function createLibrary(...collections: Book[][]): Library {
   const merged = new Map<string, Book>();
   for (const book of collections.flat()) {
     const key = identity(book);
     const previous = merged.get(key);
-    // CSV is authoritative for full-history fields; RSS contributes fresher live state.
-    merged.set(
-      key,
-      previous
-        ? {
-            ...previous,
-            ...book,
-            ...(book.source === "rss" && previous.source === "csv"
-              ? { review: previous.review, source: "csv" as const }
-              : {}),
-          }
-        : book,
-    );
+    merged.set(key, previous ? mergeBook(previous, book) : book);
   }
   const books = [...merged.values()];
   return {
@@ -97,6 +99,8 @@ export function searchLibrary(
         book.isbn,
         book.isbn13,
         book.shelf,
+        book.exclusiveShelf,
+        ...(book.shelves ?? []),
       ]
         .filter(Boolean)
         .join(" ")

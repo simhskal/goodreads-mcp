@@ -16,6 +16,7 @@ export function fromCoreBook(book: Book): StoredBook {
     isbn: book.isbn,
     isbn13: book.isbn13,
     shelf: book.shelf,
+    shelves: book.shelves,
     rating: book.rating,
     averageRating: book.averageRating,
     dateRead: book.dateRead,

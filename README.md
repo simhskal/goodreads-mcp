@@ -68,7 +68,7 @@ To keep the library on your machine, run
 | `get_recently_read`     | Return recently completed books                                   |
 | `reading_stats`         | Calculate counts, ratings, pages, and pace, optionally by year    |
 | `reading_brief`         | Create a fact-only, shareable Markdown reading summary            |
-| `search_library`        | Search your own library by title, author, or ISBN                 |
+| `search_library`        | Search your own library by title, author, ISBN, or shelf          |
 | `get_book`              | Find a library book and enrich ISBN metadata through Open Library |
 
 ## Run locally
@@ -149,8 +149,19 @@ export GOODREADS_RSS_KEY=your-rss-key
 npx -y @organized-chaos/goodreads-mcp
 ```
 
-You can also set `GOODREADS_CSV_PATH` to a Goodreads library export for complete
-local history. Restart your MCP client after changing environment variables.
+Goodreads shelf RSS currently returns 404. A library export is the working
+local source, and it is enough on its own:
+
+```sh
+export GOODREADS_CSV_PATH="$HOME/goodreads_library_export.csv"
+npx -y @organized-chaos/goodreads-mcp
+```
+
+Export it from Goodreads under My Books → Import and export → Export Library.
+The server reads that file for every tool, including custom shelves, ratings,
+dates, and reviews. When both the user ID and `GOODREADS_CSV_PATH` are set and
+RSS fails, the tools answer from the CSV. Restart your MCP client after
+changing environment variables.
 
 ### Claude Code
 

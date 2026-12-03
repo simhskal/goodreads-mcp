@@ -1,8 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { errorResult } from "./result.js";
+import { errorResult, jsonResult } from "./result.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("tool results", () => {
+  it("always returns text, including a not-found payload", () => {
+    expect(jsonResult({ found: false })).toEqual({
+      content: [{ type: "text", text: '{\n  "found": false\n}' }],
+    });
+    expect(jsonResult(undefined).content).toEqual([
+      { type: "text", text: "null" },
+    ]);
+  });
 });
 
 describe("tool error results", () => {

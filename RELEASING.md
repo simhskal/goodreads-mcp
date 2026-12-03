@@ -45,5 +45,9 @@ then copies the `@organized-chaos/goodreads-mcp` version into `server.json`
 (`version` and every `packages[].version`). Version PRs include that update.
 `pnpm check` fails when the files differ. Run `mcp-publisher publish` only
 after that version is on npm and its `package.json` contains `mcpName`. The
-checklist is in
+namespace is `io.github.chaosorganized/goodreads-mcp`. Publish it as an Owner
+of the `chaosorganized` GitHub organization, using
+`mcp-publisher login github --token` with a token that can read organization
+membership. The device-flow login cannot publish that organization namespace.
+The checklist is in
 [CONTRIBUTING.md](CONTRIBUTING.md#list-the-server-in-directories).

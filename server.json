@@ -2,12 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.chaosorganized/goodreads-mcp",
   "title": "Goodreads MCP",
-  "description": "Read your Goodreads shelves in Claude, Codex, and other MCP clients.",
+  "description": "Read your Goodreads library from a CSV export or shelf RSS.",
   "websiteUrl": "https://goodreads-mcp-chi.vercel.app",
   "repository": {
     "url": "https://github.com/simhskal/goodreads-mcp",
     "source": "github",
-    "id": "1314423726"
+    "id": "1314423726",
+    "subfolder": "packages/server-local"
   },
   "version": "0.2.1",
   "packages": [
@@ -23,8 +24,8 @@
       "environmentVariables": [
         {
           "name": "GOODREADS_USER_ID",
-          "description": "Numeric id from your Goodreads profile URL.",
-          "isRequired": true,
+          "description": "Numeric id from your Goodreads profile URL. Required unless GOODREADS_CSV_PATH is set.",
+          "isRequired": false,
           "isSecret": false
         },
         {
@@ -32,6 +33,13 @@
           "description": "Shelf RSS key. Omit it when your shelves are public.",
           "isRequired": false,
           "isSecret": true
+        },
+        {
+          "name": "GOODREADS_CSV_PATH",
+          "description": "Path to a Goodreads library export CSV. Used for full history and when shelf RSS is unavailable.",
+          "format": "filepath",
+          "isRequired": false,
+          "isSecret": false
         }
       ]
     }

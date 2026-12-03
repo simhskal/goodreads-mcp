@@ -31,11 +31,25 @@ Publishing steps:
 1. Merge the Changesets version PR so npm publishes
    `@organized-chaos/goodreads-mcp` with `mcpName`. That PR's version script
    copies the new package version into `server.json` (`version` and every
-   `packages[].version`). `pnpm check` fails when they differ.
-2. Install `mcp-publisher` and sign in with a GitHub account that belongs to
-   the `chaosorganized` organization: `mcp-publisher login github`. That login
-   can publish the `io.github.chaosorganized/*` namespace
+   `packages[].version`). `pnpm check` fails when they differ. Do not run
+   `mcp-publisher publish` for a version that is not on npm yet.
+2. Install `mcp-publisher`. The server name is
+   `io.github.chaosorganized/goodreads-mcp`, so the GitHub identity must be an
+   **Owner** of the `chaosorganized` organization. Ordinary membership is not
+   enough, and `mcp-publisher login github` (the device flow) cannot publish
+   an organization namespace: GitHub App user tokens cannot read organization
+   roles, so the registry grants only your personal namespace
    ([authentication](https://modelcontextprotocol.io/registry/authentication)).
+   Sign in with a classic personal access token that has the `read:org` scope,
+   or a fine-grained token created for `chaosorganized` with Organization
+   permissions → Members → Read-only:
+
+   ```sh
+   mcp-publisher login github --token "$GITHUB_PAT"
+   ```
+
+   The token does not need repository scopes. Do not print or commit it.
+
 3. From the repository root, after that npm version is live, run
    `mcp-publisher publish`.
 4. Confirm the listing:

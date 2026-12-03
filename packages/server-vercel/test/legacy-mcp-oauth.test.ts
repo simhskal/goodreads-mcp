@@ -26,20 +26,9 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("pg", async () => {
   const actual = await vi.importActual<typeof import("pg")>("pg");
-  const { PGlite } = await import("@electric-sql/pglite");
+  const { createTestDatabase } = await import("./postgres.js");
   const { createPgConfig } = await import("@electric-sql/pglite/node-postgres");
-  const database = new PGlite();
-  for (const name of [
-    "0001_better_auth.sql",
-    "0002_goodreads_storage.sql",
-    "0003_abuse_controls.sql",
-  ]) {
-    const sql = await readFile(
-      fileURLToPath(new URL(`../../../migrations/${name}`, import.meta.url)),
-      "utf8",
-    );
-    await database.exec(sql);
-  }
+  const { pg: database } = await createTestDatabase();
   harness.query = (sql) => database.query(sql);
   harness.close = () => database.close();
 

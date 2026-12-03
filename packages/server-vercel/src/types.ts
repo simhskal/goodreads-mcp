@@ -5,6 +5,7 @@ export interface StoredBook {
   isbn?: string;
   isbn13?: string;
   shelf: string;
+  shelves?: string[];
   rating?: number;
   averageRating?: number;
   dateRead?: string;

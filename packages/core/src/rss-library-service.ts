@@ -1,3 +1,4 @@
+import { logInternalError } from "./errors.js";
 import { fetchGoodreadsRss } from "./rss.js";
 import {
   createLibrary,
@@ -11,33 +12,43 @@ import {
   searchLibrary,
 } from "./library.js";
 import { fetchOpenLibraryBook } from "./open-library.js";
-import type { Book, GoodreadsRssOptions, Library } from "./types.js";
+import type { Book, Library } from "./types.js";
 
 export interface GoodreadsLibraryConfig {
-  userId: string;
+  userId?: string;
   rssKey?: string;
+  /** Parsed Goodreads library export. When set, RSS failures fall back to it. */
+  books?: readonly Book[];
+  fetch?: typeof globalThis.fetch;
 }
 
 export class GoodreadsRssLibraryService {
-  readonly #rssOptions: Pick<GoodreadsRssOptions, "userId" | "key">;
+  readonly #userId: string | undefined;
+  readonly #rssKey: string | undefined;
+  readonly #imported: Book[] | undefined;
+  readonly #fetch: typeof globalThis.fetch | undefined;
   readonly #cache = new Map<string, Promise<Book[]>>();
 
   constructor(config: GoodreadsLibraryConfig) {
-    this.#rssOptions = {
-      userId: config.userId,
-      ...(config.rssKey ? { key: config.rssKey } : {}),
-    };
+    this.#userId = config.userId;
+    this.#rssKey = config.rssKey;
+    this.#imported = config.books ? [...config.books] : undefined;
+    this.#fetch = config.fetch;
   }
 
-  async #books(shelf?: string): Promise<Book[]> {
+  async #liveBooks(shelf?: string): Promise<Book[]> {
+    const userId = this.#userId;
+    if (!userId) return [];
     const key = shelf ?? "";
     let pending = this.#cache.get(key);
     if (!pending) {
       pending = fetchGoodreadsRss({
-        ...this.#rssOptions,
+        userId,
+        ...(this.#rssKey ? { key: this.#rssKey } : {}),
         ...(shelf ? { shelf } : {}),
+        ...(this.#fetch ? { fetch: this.#fetch } : {}),
         limit: 100,
-      }).catch((error) => {
+      }).catch((error: unknown) => {
         this.#cache.delete(key);
         throw error;
       });
@@ -47,7 +58,21 @@ export class GoodreadsRssLibraryService {
   }
 
   async #library(shelf?: string): Promise<Library> {
-    return createLibrary(await this.#books(shelf));
+    const imported = this.#imported;
+    if (!this.#userId) {
+      if (!imported) {
+        throw new Error(
+          "Set GOODREADS_USER_ID or provide a Goodreads CSV export.",
+        );
+      }
+      return createLibrary(imported);
+    }
+    try {
+      return createLibrary(imported ?? [], await this.#liveBooks(shelf));
+    } catch (error) {
+      if (imported) return createLibrary(imported);
+      throw error;
+    }
   }
 
   async listShelves(): Promise<string[]> {
@@ -80,17 +105,23 @@ export class GoodreadsRssLibraryService {
 
   async getBook(lookup: { isbn?: string; title?: string }) {
     const book = getBook(await this.#library(), lookup);
-    const isbn = lookup.isbn ?? book?.isbn13 ?? book?.isbn;
+    if (!book) return { found: false as const };
+    const isbn = book.isbn13 ?? book.isbn ?? lookup.isbn;
     if (!isbn) return book;
 
-    const metadata = await fetchOpenLibraryBook(isbn);
-    if (!book) return metadata;
-    if (!metadata) return book;
-
-    return {
-      ...metadata,
-      ...book,
-      openLibrary: metadata,
-    };
+    try {
+      const metadata = await fetchOpenLibraryBook(isbn, {
+        ...(this.#fetch ? { fetch: this.#fetch } : {}),
+      });
+      if (!metadata) return book;
+      return {
+        ...metadata,
+        ...book,
+        openLibrary: metadata,
+      };
+    } catch (error) {
+      logInternalError(error);
+      return book;
+    }
   }
 }

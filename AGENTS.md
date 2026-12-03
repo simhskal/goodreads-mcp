@@ -60,7 +60,8 @@ The same seven tools (`list_shelves`, `get_reading_list`,
 `get_book`) are served by all targets:
 
 1. **Local stdio** — reads `GOODREADS_USER_ID` / `GOODREADS_RSS_KEY` /
-   `GOODREADS_CSV_PATH` from the environment.
+   `GOODREADS_CSV_PATH` from the environment. A library export is enough on its
+   own. When both are set and RSS fails, tools answer from the CSV.
 2. **Vercel (single user)** — `api/server.ts` wraps `mcp-handler` and reuses
    `registerTools` and `readConfig` from `server-local`. Intended for one
    Goodreads account, no OAuth. On the shared host, `/mcp` is an OAuth resource
