@@ -1,5 +1,13 @@
 # @organized-chaos/goodreads-mcp
 
+## 0.2.2
+
+### Patch Changes
+
+- 2350a90: Read a Goodreads library export from GOODREADS_CSV_PATH, including spreadsheet ISBNs, custom shelves, dates, ratings, and quoted reviews. Fall back to that export when shelf RSS fails, return a not-found result from get_book, and report the package version.
+- Updated dependencies [2350a90]
+  - @organized-chaos/goodreads-mcp-core@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes
