@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe("public /mcp route", () => {
-  it("permanently redirects the shared deployment to OAuth and keeps the query", async () => {
+  it("answers the shared deployment with OAuth instead of a redirect", async () => {
     process.env[PRODUCTION_URL] = "goodreads-mcp-chi.vercel.app";
     const { GET, POST } = await import("../../../api/server.js");
     const headers = {
@@ -18,8 +18,6 @@ describe("public /mcp route", () => {
       "x-goodreads-user-id": "12345678",
       "x-goodreads-rss-key": "abc123-private",
     };
-    const target =
-      "https://goodreads-mcp-chi.vercel.app/oauth/mcp?shelf=to-read&limit=2";
 
     for (const method of ["GET", "POST"] as const) {
       const response = await (method === "GET" ? GET : POST)(
@@ -33,9 +31,11 @@ describe("public /mcp route", () => {
         ),
       );
 
-      expect(response.status).toBe(308);
-      expect(response.headers.get("location")).toBe(target);
-      expect(await response.text()).not.toContain("abc123-private");
+      expect(response.status).toBe(503);
+      expect(response.headers.get("location")).toBeNull();
+      const text = await response.text();
+      expect(text).not.toContain("abc123-private");
+      expect(text).toContain("oauth_unavailable");
     }
   });
 

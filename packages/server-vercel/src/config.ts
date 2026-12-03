@@ -22,6 +22,12 @@ export function mcpResource(): string {
   return `${publicBaseUrl()}/oauth/mcp`;
 }
 
+// Clients that were configured with /mcp before the OAuth endpoint moved must
+// request tokens for that same URL. It is a distinct audience from /oauth/mcp.
+export function legacyMcpResource(): string {
+  return `${publicBaseUrl()}/mcp`;
+}
+
 export function authSecret(env: NodeJS.ProcessEnv = process.env): string {
   const secret = env.BETTER_AUTH_SECRET;
   if (!secret || secret.length < 32) {

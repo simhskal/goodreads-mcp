@@ -16,10 +16,12 @@ import {
   type GoodreadsAuth,
 } from "../packages/server-vercel/src/index.js";
 
-let route: ((request: Request) => Promise<Response>) | undefined;
+const routes = new Map<string, (request: Request) => Promise<Response>>();
 
-function mcpRoute(auth: GoodreadsAuth) {
-  route ??= requireMcpAuth(
+export function oauthMcpRoute(auth: GoodreadsAuth, resource: string) {
+  const cached = routes.get(resource);
+  if (cached) return cached;
+  const route = requireMcpAuth(
     auth,
     async (request, claims) => {
       const authUserId =
@@ -77,11 +79,12 @@ function mcpRoute(auth: GoodreadsAuth) {
       return handler(request);
     },
     {
-      resource: mcpResource(),
+      resource,
       requiredScopes: ["library:read"],
       challengeScopes: ["library:read", "account:write"],
     },
   );
+  routes.set(resource, route);
   return route;
 }
 
@@ -90,5 +93,5 @@ export async function POST(request: Request): Promise<Response> {
   if (limited) return limited;
   const ready = openAuth();
   if (!ready.ok) return ready.response;
-  return mcpRoute(ready.auth)(request);
+  return oauthMcpRoute(ready.auth, mcpResource())(request);
 }

@@ -22,11 +22,15 @@ The hosted path uses Goodreads RSS, user-provided CSV exports, and Open Library.
 It intentionally does not scrape Goodreads or call private Goodreads APIs.
 
 The shared deployment at `goodreads-mcp-chi.vercel.app` does not accept
-Goodreads credentials on `/mcp`. That path permanently redirects to
-`/oauth/mcp` with HTTP 308, preserving the method, body, and query string.
-RSS keys for that host belong in the OAuth connect flow. Self-hosted
-single-user deployments can still use header-based `/mcp`; the server removes
-`X-Goodreads-RSS-Key` from the request before the MCP handler logs anything.
+Goodreads credentials on `/mcp`. That path is its own OAuth protected
+resource, `https://goodreads-mcp-chi.vercel.app/mcp`. Access tokens are
+audience-bound to the resource the client requested, so a token issued for
+`/mcp` is rejected at `/oauth/mcp` and a token issued for `/oauth/mcp` is
+rejected at `/mcp`. Unsigned tokens and tokens with `alg=none` are rejected.
+PKCE S256 is required for public clients. RSS keys for that host belong in
+the OAuth connect flow. Self-hosted single-user deployments can still use
+header-based `/mcp`; the server removes `X-Goodreads-RSS-Key` from the
+request before the MCP handler logs anything.
 
 Outbound RSS and Open Library requests time out, limit the response body, and
 follow redirects only when the next URL stays on `goodreads.com` or
