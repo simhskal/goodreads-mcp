@@ -1,19 +1,27 @@
 import { createMcpHandler } from "mcp-handler";
 import { GoodreadsRssLibraryService } from "../packages/core/src/index.js";
 import { redactRssKeyHeader } from "../packages/server-local/src/headers.js";
-import { sharedDeploymentMcpResponse } from "../packages/server-local/src/hosted.js";
+import { isSharedPublicDeployment } from "../packages/server-local/src/hosted.js";
 import {
   registerTools,
   serverImplementation,
 } from "../packages/server-local/src/server.js";
 import { guardAbuse } from "../packages/server-vercel/src/abuse.js";
+import { openAuth } from "../packages/server-vercel/src/auth.js";
+import { legacyMcpResource } from "../packages/server-vercel/src/config.js";
+import { oauthMcpRoute } from "./oauth-mcp.js";
 
 const route = async (request: Request) => {
   const limited = await guardAbuse(request);
   if (limited) return limited;
 
-  const redirect = sharedDeploymentMcpResponse(request);
-  if (redirect) return redirect;
+  // Shared-host /mcp is the OAuth resource {origin}/mcp. Clients pin the
+  // token audience to the URL they were configured with.
+  if (isSharedPublicDeployment()) {
+    const ready = openAuth();
+    if (!ready.ok) return ready.response;
+    return oauthMcpRoute(ready.auth, legacyMcpResource())(request);
+  }
 
   const { request: sanitized, rssKey } = redactRssKeyHeader(request);
   const handler = createMcpHandler(

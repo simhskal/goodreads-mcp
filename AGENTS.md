@@ -64,9 +64,11 @@ The same seven tools (`list_shelves`, `get_reading_list`,
    own. When both are set and RSS fails, tools answer from the CSV.
 2. **Vercel (single user)** — `api/server.ts` wraps `mcp-handler` and reuses
    `registerTools` and `readConfig` from `server-local`. Intended for one
-   Goodreads account, no OAuth. On the shared host, `/mcp` returns HTTP 308
-   to `/oauth/mcp` and keeps the query string. Self-hosted deployments still
-   serve header-based `/mcp`.
+   Goodreads account, no OAuth. On the shared host, `/mcp` is an OAuth resource
+   of its own (`{origin}/mcp`) so clients already configured with that URL can
+   discover auth and call tools. Tokens stay audience-bound: `/mcp` rejects a
+   token issued for `/oauth/mcp`, and `/oauth/mcp` rejects a token issued for
+   `/mcp`. Self-hosted deployments still serve header-based `/mcp`.
 3. **Vercel OAuth (multi-user)** — adds OAuth 2.1 with dynamic client
    registration, PKCE, refresh tokens, encrypted per-account Postgres storage, CSV upload, and
    `delete_account`.

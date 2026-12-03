@@ -82,6 +82,29 @@ describe("abuse limits", () => {
     expect(store.buckets.join(" ")).not.toContain("203.0.113.5");
     expect(store.buckets.join(" ")).not.toContain("10001");
     expect(store.buckets.join(" ")).not.toContain(RSS_KEY);
+
+    const bearerStore = new RecordingStore();
+    await enforceAbuseControl(
+      request(
+        "/mcp",
+        {
+          "x-real-ip": "198.51.100.10",
+          authorization: `Bearer ${ACCESS_TOKEN}`,
+          "x-goodreads-user-id": "10001",
+        },
+        "POST",
+      ),
+      bearerStore,
+      NOW,
+    );
+    expect(bearerStore.buckets.join(" ")).not.toContain(ACCESS_TOKEN);
+    expect(bearerStore.buckets.join(" ")).not.toContain("10001");
+    expect(
+      bearerStore.buckets.some((bucket) =>
+        bucket.startsWith("mcp-credential:credential:"),
+      ),
+    ).toBe(true);
+
     expect(clientIp(headers({ "x-real-ip": "192.0.2.15" }))).toBe("192.0.2.15");
     expect(clientIp(headers({ "x-forwarded-for": "not an ip" }))).toBe(
       "unknown",
