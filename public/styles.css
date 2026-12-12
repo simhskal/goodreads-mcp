@@ -951,6 +951,14 @@ footer {
   font-size: 15px;
 }
 
+.owner-only {
+  display: none;
+}
+
+.is-owner .owner-only {
+  display: inline;
+}
+
 footer p {
   margin: 0;
 }
