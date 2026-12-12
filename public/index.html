@@ -7,7 +7,7 @@
       name="description"
       content="Ask better questions about your Goodreads library, then put a live shelf on your own site. No Goodreads password required."
     />
-    <meta name="theme-color" content="#f7f4ee" />
+    <meta name="theme-color" content="#e3e7e4" />
     <meta
       property="og:title"
       content="Goodreads MCP — Your reading history, usable by your AI"
@@ -19,6 +19,20 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://goodreads-mcp-chi.vercel.app/" />
+    <link
+      rel="preload"
+      href="/fonts/im-fell-english-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/literata-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/styles.css" />
     <title>Goodreads MCP — You’ve read more than you remember</title>
     <script>
@@ -36,10 +50,44 @@
     <script defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
+    <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter id="cut-sm" x="-3%" y="-3%" width="106%" height="106%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.08"
+          numOctaves="2"
+          seed="4"
+          result="n"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="n"
+          scale="2.2"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+    </svg>
     <div class="shell">
       <header>
         <a class="brand" href="/" aria-label="Goodreads MCP home">
-          <span class="mark" aria-hidden="true">G</span>
+          <svg
+            class="mark"
+            width="34"
+            height="26"
+            viewBox="0 0 34 26"
+            aria-hidden="true"
+          >
+            <path
+              d="M17 6C12 2 6 2 2 3.5V23C6 21.5 12 21.5 17 25C22 21.5 28 21.5 32 23V3.5C28 2 22 2 17 6Z"
+              fill="#f3eddf"
+              stroke="#1f2537"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <path d="M17 6V25" stroke="#1f2537" stroke-width="1.6" />
+            <path d="M22 4.6V14L24.5 12L27 14V3.8" fill="#a2432f" />
+          </svg>
           Goodreads MCP
         </a>
         <nav aria-label="Primary navigation">
@@ -54,7 +102,6 @@
       <main>
         <section class="hero">
           <div class="hero-copy">
-            <p class="eyebrow">Your library, as a live surface</p>
             <h1>You’ve read more than you remember.</h1>
             <p class="lede">
               Connect Goodreads once and this page becomes yours: what you’re
@@ -138,21 +185,32 @@
             </p>
           </div>
 
-          <aside class="preview-card" aria-live="polite">
-            <div class="preview-head">
-              <span class="eyebrow" id="preview-shelf-label"
-                >A sample library</span
-              >
-              <span class="preview-source" id="preview-source">demo</span>
+          <div
+            class="art"
+            id="art"
+            role="img"
+            aria-label="A paper-cut tunnel book: through an arch in a red clothbound cover, a town built from stacked books stands under the moon, books fly like birds, and a reader sits on a pile of books beside a lantern and a cat."
+          >
+            <div class="layer layer-sky" style="--d: -3; --i: 0">
+              <img src="/art/tunnel-sky.svg" alt="" />
             </div>
-            <div id="preview-body">
-              <p class="preview-placeholder">
-                Pick a demo shelf or paste your profile to see real books.
-              </p>
+            <div class="layer layer-city" style="--d: 4; --i: 1">
+              <img src="/art/tunnel-city.svg" alt="" />
             </div>
-            <div class="preview-stats" id="preview-stats" hidden></div>
-            <p class="preview-note" id="preview-note" hidden></p>
-          </aside>
+            <div class="layer layer-flock" style="--d: 9; --i: 2">
+              <img src="/art/tunnel-flock.svg" alt="" />
+            </div>
+            <div class="layer layer-hills" style="--d: 12; --i: 3">
+              <img src="/art/tunnel-hills.svg" alt="" />
+            </div>
+            <div class="layer layer-near" style="--d: 18; --i: 4">
+              <img src="/art/tunnel-near.svg" alt="" />
+            </div>
+            <div class="layer layer-frame" style="--d: 26; --i: 5">
+              <img src="/art/tunnel-frame.svg" alt="" />
+            </div>
+            <div class="grain" aria-hidden="true"></div>
+          </div>
         </section>
 
         <section class="section" id="demo">
@@ -164,38 +222,56 @@
             </p>
           </div>
 
-          <div class="simulator">
-            <div class="prompt-list" id="prompt-buttons">
-              <button type="button" class="prompt" data-prompt="next">
-                <span>What should I read next?</span>
-                <small>search_library · get_reading_list</small>
-              </button>
-              <button type="button" class="prompt" data-prompt="brief">
-                <span>Make my reading brief.</span>
-                <small>reading_brief · reading_stats</small>
-              </button>
-              <button type="button" class="prompt" data-prompt="five">
-                <span>What do my five-star books have in common?</span>
-                <small>search_library</small>
-              </button>
-              <button type="button" class="prompt" data-prompt="authors">
-                <span>Which authors do I return to most?</span>
-                <small>reading_stats</small>
-              </button>
-            </div>
-
-            <div class="answer-card">
-              <div class="trace" id="prompt-trace">
-                <span class="trace-line">Waiting for a library…</span>
+          <div class="workbench">
+            <aside class="preview-card" aria-live="polite">
+              <div class="preview-head">
+                <span class="eyebrow" id="preview-shelf-label"
+                  >A sample library</span
+                >
+                <span class="preview-source" id="preview-source">demo</span>
               </div>
-              <div class="answer" id="prompt-answer">
+              <div id="preview-body">
                 <p class="preview-placeholder">
-                  Load a demo or your profile, then choose a question.
+                  Pick a demo shelf or paste your profile to see real books.
                 </p>
               </div>
-              <p class="answer-label" id="answer-label" hidden>
-                Sample output · computed from the loaded shelf
-              </p>
+              <div class="preview-stats" id="preview-stats" hidden></div>
+              <p class="preview-note" id="preview-note" hidden></p>
+            </aside>
+
+            <div class="simulator">
+              <div class="prompt-list" id="prompt-buttons">
+                <button type="button" class="prompt" data-prompt="next">
+                  <span>What should I read next?</span>
+                  <small>search_library · get_reading_list</small>
+                </button>
+                <button type="button" class="prompt" data-prompt="brief">
+                  <span>Make my reading brief.</span>
+                  <small>reading_brief · reading_stats</small>
+                </button>
+                <button type="button" class="prompt" data-prompt="five">
+                  <span>What do my five-star books have in common?</span>
+                  <small>search_library</small>
+                </button>
+                <button type="button" class="prompt" data-prompt="authors">
+                  <span>Which authors do I return to most?</span>
+                  <small>reading_stats</small>
+                </button>
+              </div>
+
+              <div class="answer-card">
+                <div class="trace" id="prompt-trace">
+                  <span class="trace-line">Waiting for a library…</span>
+                </div>
+                <div class="answer" id="prompt-answer">
+                  <p class="preview-placeholder">
+                    Load a demo or your profile, then choose a question.
+                  </p>
+                </div>
+                <p class="answer-label" id="answer-label" hidden>
+                  Sample output · computed from the loaded shelf
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -333,7 +409,172 @@
 
           <div class="outcomes">
             <article class="outcome">
-              <span class="outcome-number">01</span>
+              <svg
+                class="spot"
+                viewBox="0 0 200 128"
+                role="img"
+                aria-label="A magnifying glass held over a shelf of books"
+              >
+                <g filter="url(#cut-sm)">
+                  <rect
+                    x="20"
+                    y="40"
+                    width="16"
+                    height="72"
+                    rx="1.5"
+                    fill="#2C6468"
+                  />
+                  <rect x="22" y="46" width="12" height="1.6" fill="#E0A93F" />
+                  <rect x="22" y="103" width="12" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="37"
+                    y="54"
+                    width="12"
+                    height="58"
+                    rx="1.5"
+                    fill="#A2432F"
+                  />
+                  <rect x="39" y="60" width="8" height="1.6" fill="#E0A93F" />
+                  <rect x="39" y="103" width="8" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="50"
+                    y="30"
+                    width="18"
+                    height="82"
+                    rx="1.5"
+                    fill="#3E4A7C"
+                  />
+                  <rect x="52" y="36" width="14" height="1.6" fill="#E0A93F" />
+                  <rect x="52" y="103" width="14" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="69"
+                    y="48"
+                    width="14"
+                    height="64"
+                    rx="1.5"
+                    fill="#E0A93F"
+                  />
+                  <rect x="71" y="54" width="10" height="1.6" fill="#1F2537" />
+                  <rect x="71" y="103" width="10" height="1.6" fill="#1F2537" />
+                  <rect
+                    x="84"
+                    y="36"
+                    width="20"
+                    height="76"
+                    rx="1.5"
+                    fill="#A2432F"
+                  />
+                  <rect x="86" y="42" width="16" height="1.6" fill="#E0A93F" />
+                  <rect x="86" y="103" width="16" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="105"
+                    y="58"
+                    width="12"
+                    height="54"
+                    rx="1.5"
+                    fill="#2C6468"
+                  />
+                  <rect x="107" y="64" width="8" height="1.6" fill="#E0A93F" />
+                  <rect x="107" y="103" width="8" height="1.6" fill="#E0A93F" />
+                  <g class="found">
+                    <rect
+                      x="118"
+                      y="42"
+                      width="17"
+                      height="70"
+                      rx="1.5"
+                      fill="#F3EDDF"
+                    />
+                    <rect
+                      x="120"
+                      y="48"
+                      width="13"
+                      height="1.6"
+                      fill="#A2432F"
+                    />
+                    <rect
+                      x="120"
+                      y="103"
+                      width="13"
+                      height="1.6"
+                      fill="#A2432F"
+                    />
+                  </g>
+                  <rect
+                    x="136"
+                    y="52"
+                    width="14"
+                    height="60"
+                    rx="1.5"
+                    fill="#E0A93F"
+                  />
+                  <rect x="138" y="58" width="10" height="1.6" fill="#1F2537" />
+                  <rect
+                    x="138"
+                    y="103"
+                    width="10"
+                    height="1.6"
+                    fill="#1F2537"
+                  />
+                  <rect
+                    x="151"
+                    y="32"
+                    width="18"
+                    height="80"
+                    rx="1.5"
+                    fill="#3E4A7C"
+                  />
+                  <rect x="153" y="38" width="14" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="153"
+                    y="103"
+                    width="14"
+                    height="1.6"
+                    fill="#E0A93F"
+                  />
+                  <rect
+                    x="170"
+                    y="50"
+                    width="13"
+                    height="62"
+                    rx="1.5"
+                    fill="#2C6468"
+                  />
+                  <rect x="172" y="56" width="9" height="1.6" fill="#E0A93F" />
+                  <rect x="172" y="103" width="9" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="8"
+                    y="112"
+                    width="184"
+                    height="8"
+                    rx="1.5"
+                    fill="#1F2537"
+                  />
+                  <g class="lens">
+                    <circle
+                      cx="112"
+                      cy="58"
+                      r="31"
+                      fill="#F3EDDF"
+                      opacity=".55"
+                    />
+                    <circle
+                      cx="112"
+                      cy="58"
+                      r="31"
+                      fill="none"
+                      stroke="#1F2537"
+                      stroke-width="6"
+                    />
+                    <path
+                      d="M134 80L160 106"
+                      stroke="#1F2537"
+                      stroke-width="10"
+                      stroke-linecap="round"
+                    />
+                  </g>
+                </g>
+              </svg>
               <h3>Find the book</h3>
               <p>
                 Recover the title, author, or half-remembered idea hiding in
@@ -341,7 +582,164 @@
               </p>
             </article>
             <article class="outcome">
-              <span class="outcome-number">02</span>
+              <svg
+                class="spot"
+                viewBox="0 0 200 128"
+                role="img"
+                aria-label="A thread joining three red books on a shelf"
+              >
+                <g filter="url(#cut-sm)">
+                  <rect
+                    x="20"
+                    y="46"
+                    width="16"
+                    height="66"
+                    rx="1.5"
+                    fill="#3E4A7C"
+                  />
+                  <g class="hit">
+                    <rect
+                      x="37"
+                      y="32"
+                      width="14"
+                      height="80"
+                      rx="1.5"
+                      fill="#A2432F"
+                    />
+                    <rect
+                      x="39"
+                      y="38"
+                      width="10"
+                      height="1.6"
+                      fill="#E0A93F"
+                    />
+                    <rect
+                      x="39"
+                      y="103"
+                      width="10"
+                      height="1.6"
+                      fill="#E0A93F"
+                    />
+                  </g>
+                  <rect
+                    x="52"
+                    y="54"
+                    width="18"
+                    height="58"
+                    rx="1.5"
+                    fill="#2C6468"
+                  />
+                  <rect
+                    x="71"
+                    y="40"
+                    width="12"
+                    height="72"
+                    rx="1.5"
+                    fill="#3E4A7C"
+                  />
+                  <rect
+                    x="84"
+                    y="50"
+                    width="18"
+                    height="62"
+                    rx="1.5"
+                    fill="#F3EDDF"
+                  />
+                  <g class="hit" style="--n: 1">
+                    <rect
+                      x="103"
+                      y="28"
+                      width="15"
+                      height="84"
+                      rx="1.5"
+                      fill="#A2432F"
+                    />
+                    <rect
+                      x="105"
+                      y="34"
+                      width="11"
+                      height="1.6"
+                      fill="#E0A93F"
+                    />
+                    <rect
+                      x="105"
+                      y="103"
+                      width="11"
+                      height="1.6"
+                      fill="#E0A93F"
+                    />
+                  </g>
+                  <rect
+                    x="119"
+                    y="56"
+                    width="14"
+                    height="56"
+                    rx="1.5"
+                    fill="#2C6468"
+                  />
+                  <rect
+                    x="134"
+                    y="42"
+                    width="18"
+                    height="70"
+                    rx="1.5"
+                    fill="#3E4A7C"
+                  />
+                  <g class="hit" style="--n: 2">
+                    <rect
+                      x="153"
+                      y="36"
+                      width="16"
+                      height="76"
+                      rx="1.5"
+                      fill="#A2432F"
+                    />
+                    <rect
+                      x="155"
+                      y="42"
+                      width="12"
+                      height="1.6"
+                      fill="#E0A93F"
+                    />
+                    <rect
+                      x="155"
+                      y="103"
+                      width="12"
+                      height="1.6"
+                      fill="#E0A93F"
+                    />
+                  </g>
+                  <rect
+                    x="170"
+                    y="52"
+                    width="13"
+                    height="60"
+                    rx="1.5"
+                    fill="#2C6468"
+                  />
+                  <rect
+                    x="8"
+                    y="112"
+                    width="184"
+                    height="8"
+                    rx="1.5"
+                    fill="#1F2537"
+                  />
+                  <path
+                    class="thread"
+                    pathLength="1"
+                    d="M44 38C62 8 90 6 110 34C126 54 146 24 161 42"
+                    fill="none"
+                    stroke="#1F2537"
+                    stroke-width="2"
+                  />
+                  <g fill="#1F2537">
+                    <circle class="dot" cx="44" cy="38" r="4" />
+                    <circle class="dot" style="--n: 1" cx="110" cy="34" r="4" />
+                    <circle class="dot" style="--n: 2" cx="161" cy="42" r="4" />
+                  </g>
+                </g>
+              </svg>
               <h3>See the pattern</h3>
               <p>
                 Notice what you’ve loved, skipped, and returned to over the
@@ -349,7 +747,166 @@
               </p>
             </article>
             <article class="outcome">
-              <span class="outcome-number">03</span>
+              <svg
+                class="spot"
+                viewBox="0 0 200 128"
+                role="img"
+                aria-label="A book flying out of a gap in a shelf"
+              >
+                <g filter="url(#cut-sm)">
+                  <rect
+                    x="20"
+                    y="42"
+                    width="16"
+                    height="70"
+                    rx="1.5"
+                    fill="#2C6468"
+                  />
+                  <rect x="22" y="48" width="12" height="1.6" fill="#E0A93F" />
+                  <rect x="22" y="103" width="12" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="37"
+                    y="52"
+                    width="14"
+                    height="60"
+                    rx="1.5"
+                    fill="#3E4A7C"
+                  />
+                  <rect x="39" y="58" width="10" height="1.6" fill="#E0A93F" />
+                  <rect x="39" y="103" width="10" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="52"
+                    y="30"
+                    width="18"
+                    height="82"
+                    rx="1.5"
+                    fill="#E0A93F"
+                  />
+                  <rect x="54" y="36" width="14" height="1.6" fill="#1F2537" />
+                  <rect x="54" y="103" width="14" height="1.6" fill="#1F2537" />
+                  <rect
+                    x="71"
+                    y="46"
+                    width="12"
+                    height="66"
+                    rx="1.5"
+                    fill="#A2432F"
+                  />
+                  <rect x="73" y="52" width="8" height="1.6" fill="#E0A93F" />
+                  <rect x="73" y="103" width="8" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="104"
+                    y="38"
+                    width="15"
+                    height="74"
+                    rx="1.5"
+                    fill="#F3EDDF"
+                  />
+                  <rect x="106" y="44" width="11" height="1.6" fill="#A2432F" />
+                  <rect
+                    x="106"
+                    y="103"
+                    width="11"
+                    height="1.6"
+                    fill="#A2432F"
+                  />
+                  <rect
+                    x="120"
+                    y="54"
+                    width="17"
+                    height="58"
+                    rx="1.5"
+                    fill="#2C6468"
+                  />
+                  <rect x="122" y="60" width="13" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="122"
+                    y="103"
+                    width="13"
+                    height="1.6"
+                    fill="#E0A93F"
+                  />
+                  <rect
+                    x="138"
+                    y="34"
+                    width="14"
+                    height="78"
+                    rx="1.5"
+                    fill="#3E4A7C"
+                  />
+                  <rect x="140" y="40" width="10" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="140"
+                    y="103"
+                    width="10"
+                    height="1.6"
+                    fill="#E0A93F"
+                  />
+                  <rect
+                    x="153"
+                    y="48"
+                    width="18"
+                    height="64"
+                    rx="1.5"
+                    fill="#A2432F"
+                  />
+                  <rect x="155" y="54" width="14" height="1.6" fill="#E0A93F" />
+                  <rect
+                    x="155"
+                    y="103"
+                    width="14"
+                    height="1.6"
+                    fill="#E0A93F"
+                  />
+                  <rect
+                    x="172"
+                    y="42"
+                    width="13"
+                    height="70"
+                    rx="1.5"
+                    fill="#E0A93F"
+                  />
+                  <rect x="174" y="48" width="9" height="1.6" fill="#1F2537" />
+                  <rect x="174" y="103" width="9" height="1.6" fill="#1F2537" />
+                  <rect
+                    x="8"
+                    y="112"
+                    width="184"
+                    height="8"
+                    rx="1.5"
+                    fill="#1F2537"
+                  />
+                  <path
+                    class="trail"
+                    d="M86 64C84 74 86 86 92 96M96 58C96 68 98 78 102 86"
+                    stroke="#1F2537"
+                    stroke-width="1.6"
+                    fill="none"
+                    stroke-dasharray="3 4"
+                    stroke-linecap="round"
+                  />
+                  <g class="bird">
+                    <g class="flap">
+                      <g transform="translate(98 34) rotate(-12) scale(1.25)">
+                        <path
+                          d="M0 7C-8 -3 -18 -7 -28 -3L-26 5C-17 0 -8 2 0 11C8 2 17 0 26 5L28 -3C18 -7 8 -3 0 7Z"
+                          fill="#A2432F"
+                        />
+                        <path
+                          d="M0 4C-8 -6 -18 -10 -26 -6L-24 0C-16 -4 -8 -1 0 8C8 -1 16 -4 24 0L26 -6C18 -10 8 -6 0 4Z"
+                          fill="#F3EDDF"
+                        />
+                        <path
+                          d="M-5 1C-11 -4 -17 -5 -21 -3M5 1C11 -4 17 -5 21 -3"
+                          stroke="#D6CBB2"
+                          fill="none"
+                          stroke-width="1"
+                        />
+                      </g>
+                    </g>
+                  </g>
+                </g>
+              </svg>
               <h3>Pick the next one</h3>
               <p>
                 Get recommendations that start with your taste—not a generic
@@ -462,7 +1019,32 @@
       </main>
 
       <footer>
-        <p>For people with too many books and not enough memory.</p>
+        <p class="footer-line">
+          <svg
+            width="40"
+            height="24"
+            viewBox="-30 -14 60 30"
+            aria-hidden="true"
+          >
+            <g transform="translate(0 0) rotate(-8) scale(1)">
+              <path
+                d="M0 7C-8 -3 -18 -7 -28 -3L-26 5C-17 0 -8 2 0 11C8 2 17 0 26 5L28 -3C18 -7 8 -3 0 7Z"
+                fill="#A2432F"
+              />
+              <path
+                d="M0 4C-8 -6 -18 -10 -26 -6L-24 0C-16 -4 -8 -1 0 8C8 -1 16 -4 24 0L26 -6C18 -10 8 -6 0 4Z"
+                fill="#F3EDDF"
+              />
+              <path
+                d="M-5 1C-11 -4 -17 -5 -21 -3M5 1C11 -4 17 -5 21 -3"
+                stroke="#D6CBB2"
+                fill="none"
+                stroke-width="1"
+              />
+            </g>
+          </svg>
+          For people with too many books and not enough memory.
+        </p>
         <p>
           <a href="https://github.com/simhskal/goodreads-mcp">GitHub</a> ·
           <a href="/analytics/">Analytics</a> ·
@@ -474,5 +1056,6 @@
     <script type="module" src="/sdk/v1/goodreads-shelf.js"></script>
     <script type="module" src="/studio.js"></script>
     <script type="module" src="/app.js"></script>
+    <script type="module" src="/tunnel-book.js"></script>
   </body>
 </html>

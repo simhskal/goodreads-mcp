@@ -5,12 +5,12 @@ const SHELF_LABELS = {
 };
 
 const SPINE_COLORS = [
-  "#a23b33",
-  "#3e765f",
-  "#c9a77a",
-  "#4a5a7a",
-  "#7f2b27",
-  "#5b6e4f",
+  "#a2432f",
+  "#2c6468",
+  "#c08a2a",
+  "#3e4a7c",
+  "#8c3a2b",
+  "#1c474c",
 ];
 
 const state = {
