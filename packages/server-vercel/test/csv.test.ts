@@ -34,6 +34,16 @@ describe("CSV import", () => {
     ]);
   });
 
+  it("keeps page and publication metadata from a Goodreads export", () => {
+    const csv = [
+      "Book Id,Title,Author,Number of Pages,Year Published",
+      "11,Covered,Ada,320,2019",
+    ].join("\n");
+    expect(parseGoodreadsCsv(csv)).toEqual([
+      expect.objectContaining({ pages: 320, yearPublished: 2019 }),
+    ]);
+  });
+
   it("rejects non-Goodreads CSV", () => {
     expect(() => parseGoodreadsCsv("Name,Value\nx,y")).toThrow("Goodreads");
   });

@@ -258,6 +258,7 @@ describe("migration runner", () => {
         "0002_goodreads_storage.sql",
         "0003_abuse_controls.sql",
         "0004_book_shelves.sql",
+        "0005_widget_and_media.sql",
       ]);
       const first = await applyMigrations(client, files);
       expect(first.applied).toEqual(files.map((file) => file.name));
