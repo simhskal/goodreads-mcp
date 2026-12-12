@@ -7,126 +7,40 @@
       name="description"
       content="Public npm download trends for Goodreads MCP."
     />
-    <meta name="theme-color" content="#f7f4ee" />
+    <meta name="theme-color" content="#e3e7e4" />
+    <link
+      rel="preload"
+      href="/fonts/im-fell-english-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/literata-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
     <title>npm analytics — Goodreads MCP</title>
     <style>
-      :root {
-        color-scheme: light;
-        --ground: #f7f4ee;
-        --surface: #fffdfa;
-        --ink: #171717;
-        --muted: #68645d;
-        --faint: #918b81;
-        --line: #d9d1c4;
-        --accent: #a23b33;
-        --green: #3e765f;
-        --green-soft: #edf4ef;
-        --oak: #c9a77a;
-        --display: Georgia, "Times New Roman", serif;
-        --sans:
-          Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
-          sans-serif;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        color: var(--ink);
-        background: var(--ground);
-        font-family: var(--sans);
-        line-height: 1.55;
-      }
-      body::before {
-        position: fixed;
-        z-index: -1;
-        inset: 0;
-        background: radial-gradient(
-          circle at 88% 4%,
-          rgba(201, 167, 122, 0.2),
-          transparent 25rem
-        );
-        content: "";
-        pointer-events: none;
-      }
-      a {
-        color: inherit;
-      }
-      .shell {
-        width: min(960px, calc(100% - 36px));
-        margin: 0 auto;
-      }
-      header {
-        display: flex;
-        min-height: 78px;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 1px solid rgba(90, 76, 56, 0.16);
-      }
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        font-family: var(--display);
-        font-size: 19px;
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        text-decoration: none;
-      }
-      .mark {
-        display: grid;
-        width: 34px;
-        height: 38px;
-        place-items: center;
-        border-radius: 4px 4px 9px 9px;
-        color: var(--surface);
-        background: var(--accent);
-        box-shadow: 4px 5px 0 var(--oak);
-        font-family: var(--sans);
-        font-size: 15px;
-        font-weight: 800;
-      }
-      .back-link {
-        display: inline-flex;
-        min-height: 44px;
-        align-items: center;
-        color: var(--muted);
-        font-size: 14px;
-        text-decoration: none;
-      }
-      .back-link:hover {
-        color: var(--accent);
-      }
       main {
         padding: 64px 0 54px;
-      }
-      .eyebrow {
-        margin: 0 0 12px;
-        color: var(--green);
-        font-size: 12px;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-      }
-      h1,
-      h2,
-      p {
-        margin-top: 0;
       }
       h1 {
         margin-bottom: 12px;
         font-family: var(--display);
-        font-size: clamp(40px, 8vw, 64px);
-        font-weight: 500;
-        letter-spacing: -0.065em;
+        font-size: clamp(44px, 8vw, 72px);
+        font-weight: 400;
+        letter-spacing: -0.01em;
         line-height: 0.98;
       }
       .intro {
         max-width: 610px;
         margin-bottom: 30px;
         color: var(--muted);
-        font-size: 16px;
+        font-size: 18px;
       }
       .stats {
         display: grid;
@@ -137,31 +51,30 @@
         min-width: 0;
         padding: 20px;
         border: 1px solid var(--line);
-        border-radius: 16px;
-        background: rgba(255, 253, 250, 0.82);
+        border-radius: 10px;
+        background: var(--surface);
       }
       .stat-label {
         margin: 0 0 9px;
         color: var(--muted);
-        font-size: 13px;
+        font-size: 14px;
       }
       .stat-value {
         margin: 0;
         font-family: var(--display);
-        font-size: clamp(26px, 5vw, 36px);
-        letter-spacing: -0.04em;
+        font-size: clamp(30px, 5vw, 42px);
         line-height: 1.1;
       }
       .stat-note {
         margin: 9px 0 0;
         color: var(--faint);
-        font-size: 12px;
+        font-size: 13px;
       }
       .chart-card {
         margin-top: 20px;
         padding: 22px 22px 16px;
         border: 1px solid var(--line);
-        border-radius: 18px;
+        border-radius: 10px;
         background: var(--surface);
       }
       .chart-heading {
@@ -174,9 +87,8 @@
       h2 {
         margin: 0;
         font-family: var(--display);
-        font-size: 27px;
-        font-weight: 500;
-        letter-spacing: -0.04em;
+        font-size: 30px;
+        font-weight: 400;
       }
       .chart-subtitle {
         margin: 4px 0 0;
@@ -188,47 +100,47 @@
         flex: 0 0 auto;
         gap: 4px;
         padding: 4px;
-        border-radius: 10px;
-        background: #f0ede4;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
       }
       .range {
         min-width: 44px;
         min-height: 36px;
         padding: 0 9px;
         border: 0;
-        border-radius: 7px;
+        border-radius: 999px;
         color: var(--muted);
         background: transparent;
-        font-size: 12px;
-        font-weight: 700;
+        font: inherit;
+        font-size: 14px;
         cursor: pointer;
       }
       .range[aria-pressed="true"] {
-        color: var(--ink);
-        background: var(--surface);
-        box-shadow: 0 1px 3px rgba(35, 28, 18, 0.12);
+        color: var(--surface);
+        background: #22305a;
       }
       .range:focus-visible,
       a:focus-visible {
-        outline: 3px solid rgba(62, 118, 95, 0.42);
+        outline: 3px solid var(--oak);
         outline-offset: 3px;
       }
       .chart-wrap {
         position: relative;
         min-height: 260px;
       }
-      svg {
+      #chart {
         display: block;
         width: 100%;
         height: 260px;
         overflow: visible;
       }
       .grid-line {
-        stroke: #e9e3d9;
+        stroke: #d9ddd9;
         stroke-width: 1;
       }
       .axis-label {
-        fill: #918b81;
+        fill: #5a6073;
         font-family: var(--sans);
         font-size: 11px;
       }
@@ -259,39 +171,21 @@
         justify-content: space-between;
         gap: 14px;
         padding-top: 10px;
-        border-top: 1px solid #eee9e0;
+        border-top: 1px solid var(--line);
         color: var(--faint);
-        font-size: 12px;
+        font-size: 13px;
       }
       .note {
         max-width: 760px;
         margin: 18px 2px 0;
         color: var(--muted);
-        font-size: 13px;
+        font-size: 15px;
       }
       .note a {
-        color: var(--green);
-        font-weight: 700;
-      }
-      footer {
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-        padding: 24px 0 36px;
-        border-top: 1px solid rgba(90, 76, 56, 0.16);
-        color: var(--muted);
-        font-size: 12px;
-      }
-      footer p {
-        margin: 0;
+        color: var(--accent);
+        font-weight: 600;
       }
       @media (max-width: 600px) {
-        .shell {
-          width: min(100% - 28px, 480px);
-        }
-        header {
-          min-height: 68px;
-        }
         main {
           padding: 46px 0 40px;
         }
@@ -335,16 +229,12 @@
           margin-top: 15px;
         }
         .chart-wrap,
-        svg {
+        #chart {
           height: 230px;
           min-height: 230px;
         }
         .chart-foot {
           font-size: 11px;
-        }
-        footer {
-          flex-direction: column;
-          gap: 8px;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -359,13 +249,35 @@
   <body>
     <div class="shell">
       <header>
-        <a class="brand" href="/" aria-label="Goodreads MCP home"
-          ><span class="mark" aria-hidden="true">G</span> Goodreads MCP</a
-        >
-        <a class="back-link" href="/">← Back to home</a>
+        <a class="brand" href="/" aria-label="Goodreads MCP home">
+          <svg
+            class="mark"
+            width="34"
+            height="26"
+            viewBox="0 0 34 26"
+            aria-hidden="true"
+          >
+            <path
+              d="M17 6C12 2 6 2 2 3.5V23C6 21.5 12 21.5 17 25C22 21.5 28 21.5 32 23V3.5C28 2 22 2 17 6Z"
+              fill="#f3eddf"
+              stroke="#1f2537"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <path d="M17 6V25" stroke="#1f2537" stroke-width="1.6" />
+            <path d="M22 4.6V14L24.5 12L27 14V3.8" fill="#a2432f" />
+          </svg>
+          Goodreads MCP
+        </a>
+        <nav aria-label="Primary navigation">
+          <a href="/#studio">Widget</a>
+          <a href="/#why">Why</a>
+          <a href="/#demo">Try it</a>
+          <a href="/analytics/" aria-current="page">Analytics</a>
+          <a class="nav-cta" href="/#setup">Get started</a>
+        </nav>
       </header>
       <main>
-        <p class="eyebrow">Public package activity</p>
         <h1>Goodreads MCP, in numbers.</h1>
         <p class="intro">
           A small, transparent look at npm downloads for the Goodreads MCP
@@ -436,8 +348,8 @@
               </desc>
               <defs>
                 <linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stop-color="#3e765f" stop-opacity=".22" />
-                  <stop offset="100%" stop-color="#3e765f" stop-opacity=".01" />
+                  <stop offset="0%" stop-color="#2c6468" stop-opacity=".22" />
+                  <stop offset="100%" stop-color="#2c6468" stop-opacity=".01" />
                 </linearGradient>
               </defs>
               <g id="grid"></g>
@@ -467,8 +379,37 @@
         </p>
       </main>
       <footer>
-        <p>Goodreads MCP · public npm statistics</p>
-        <p>Data provided by the npm registry</p>
+        <p class="footer-line">
+          <svg
+            width="40"
+            height="24"
+            viewBox="-30 -14 60 30"
+            aria-hidden="true"
+          >
+            <g transform="translate(0 0) rotate(-8) scale(1)">
+              <path
+                d="M0 7C-8 -3 -18 -7 -28 -3L-26 5C-17 0 -8 2 0 11C8 2 17 0 26 5L28 -3C18 -7 8 -3 0 7Z"
+                fill="#A2432F"
+              />
+              <path
+                d="M0 4C-8 -6 -18 -10 -26 -6L-24 0C-16 -4 -8 -1 0 8C8 -1 16 -4 24 0L26 -6C18 -10 8 -6 0 4Z"
+                fill="#F3EDDF"
+              />
+              <path
+                d="M-5 1C-11 -4 -17 -5 -21 -3M5 1C11 -4 17 -5 21 -3"
+                stroke="#D6CBB2"
+                fill="none"
+                stroke-width="1"
+              />
+            </g>
+          </svg>
+          For people with too many books and not enough memory.
+        </p>
+        <p>
+          <a href="https://github.com/simhskal/goodreads-mcp">GitHub</a> ·
+          <a href="/analytics/">Analytics</a> ·
+          <a href="/health">Status</a>
+        </p>
       </footer>
     </div>
     <script>
