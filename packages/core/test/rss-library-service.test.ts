@@ -43,6 +43,31 @@ describe("RSS shelf names", () => {
 });
 
 describe("GoodreadsRssLibraryService", () => {
+  it("builds a widget snippet for the configured user", async () => {
+    const service = new GoodreadsRssLibraryService({
+      userId: "12345",
+      hostedBaseUrl: "https://example.com",
+    });
+    const snippets = await service.getWidgetSnippet({
+      shelf: "read",
+      theme: "dark",
+    });
+    expect(snippets.html).toContain('user="12345"');
+    expect(snippets.html).toContain('shelf="read"');
+    expect(snippets.html).toContain('theme="dark"');
+    expect(snippets.html).toContain(
+      "https://example.com/sdk/v1/goodreads-shelf.js",
+    );
+    expect(snippets.svgMarkdown).toContain("/api/v1/card.svg?user=12345");
+  });
+
+  it("refuses a widget without a Goodreads user id", async () => {
+    const service = new GoodreadsRssLibraryService({ books: imported });
+    await expect(service.getWidgetSnippet({})).rejects.toThrow(
+      /Goodreads user id/,
+    );
+  });
+
   it("returns a not-found result without calling Open Library", async () => {
     const fetcher = vi.fn();
     const service = new GoodreadsRssLibraryService({

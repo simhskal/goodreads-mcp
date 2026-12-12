@@ -92,10 +92,19 @@ describe("built local server", () => {
         "get_currently_reading",
         "get_reading_list",
         "get_recently_read",
+        "get_widget_snippet",
         "list_shelves",
         "reading_brief",
         "reading_stats",
         "search_library",
+      ]);
+
+      const prompts = await client.listPrompts();
+      expect(prompts.prompts.map((prompt) => prompt.name).sort()).toEqual([
+        "five_star_patterns",
+        "reading_year_in_review",
+        "website_bookshelf_widget",
+        "what_to_read_next",
       ]);
 
       expect(
