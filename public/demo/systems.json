@@ -1,0 +1,88 @@
+{
+  "name": "The systems thinker",
+  "blurb": "Product, systems, and how organizations actually work.",
+  "books": [
+    {
+      "title": "The Quiet Machinery",
+      "author": "Mara Ellison",
+      "shelf": "currently-reading",
+      "pages": 288,
+      "averageRating": 4.3,
+      "dateStarted": "2026-11-28"
+    },
+    {
+      "title": "Small Loops",
+      "author": "Dev Raman",
+      "shelf": "currently-reading",
+      "rating": 4,
+      "pages": 224,
+      "averageRating": 3.9
+    },
+    {
+      "title": "Allocation",
+      "author": "Priya Nandakumar",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 352,
+      "averageRating": 4.4,
+      "dateRead": "2026-10-02"
+    },
+    {
+      "title": "The Constraint",
+      "author": "Tomas Vega",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 264,
+      "averageRating": 4.1,
+      "dateRead": "2026-08-19"
+    },
+    {
+      "title": "Seeing the Whole",
+      "author": "Mara Ellison",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 410,
+      "averageRating": 4.5,
+      "dateRead": "2026-06-11"
+    },
+    {
+      "title": "Interfaces Between Teams",
+      "author": "Hanne Fischer",
+      "shelf": "read",
+      "rating": 4,
+      "pages": 300,
+      "averageRating": 3.8,
+      "dateRead": "2026-04-27"
+    },
+    {
+      "title": "The Slow Organism",
+      "author": "Mara Ellison",
+      "shelf": "read",
+      "rating": 3,
+      "pages": 180,
+      "averageRating": 3.5,
+      "dateRead": "2026-02-03"
+    },
+    {
+      "title": "Dense Systems",
+      "author": "Jo Kestrel",
+      "shelf": "to-read",
+      "pages": 336,
+      "averageRating": 4.6
+    },
+    {
+      "title": "The Long Feedback",
+      "author": "Nadia Osei",
+      "shelf": "to-read",
+      "pages": 288,
+      "averageRating": 4.2
+    },
+    {
+      "title": "Operators",
+      "author": "Sam Whitlock",
+      "shelf": "to-read",
+      "pages": 240,
+      "averageRating": 4.0
+    }
+  ]
+}
