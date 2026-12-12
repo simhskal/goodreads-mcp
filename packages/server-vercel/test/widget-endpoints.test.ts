@@ -68,7 +68,7 @@ describe("public widget shelves", () => {
     const widgetId = await enabledWidget();
     const { GET } = await import("../../../api/v1/widget/[widgetId].js");
 
-    for (const shelf of ["favorites", "made-up-shelf-123"]) {
+    for (const shelf of ["sci-fi", "made-up-shelf-123"]) {
       const response = await GET(
         new Request(`${ORIGIN}/api/v1/widget/${widgetId}?shelf=${shelf}`),
       );

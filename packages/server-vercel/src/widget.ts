@@ -32,11 +32,16 @@ export const WIDGET_LIMIT_MAX = 100;
 export const WIDGET_CACHE_SECONDS = 60;
 export const WIDGET_CACHE_CONTROL = `public, s-maxage=${WIDGET_CACHE_SECONDS}, stale-while-revalidate=${WIDGET_CACHE_SECONDS}`;
 
-/** Shelves a widget shares when its owner has not listed any. */
+/**
+ * Shelves a widget shares when its owner has not listed any. A fixed set, so a
+ * public widget id can't be used to fetch arbitrary shelves with the owner's
+ * key. Matches the shelves the site's widget studio offers.
+ */
 export const DEFAULT_WIDGET_SHELVES: readonly string[] = [
   "read",
   "currently-reading",
   "to-read",
+  "favorites",
 ];
 
 const WIDGET_ID = /^w_[A-Za-z0-9_-]{20,64}$/;

@@ -170,10 +170,10 @@ describe("core book mapping", () => {
 
 describe("shelf visibility", () => {
   it("shares only the standard shelves when none are listed", () => {
-    for (const shelf of ["read", "currently-reading", "to-read"]) {
+    for (const shelf of ["read", "currently-reading", "to-read", "favorites"]) {
       expect(isShelfAllowed({ allowedShelves: [] }, shelf)).toBe(true);
     }
-    expect(isShelfAllowed({ allowedShelves: [] }, "favorites")).toBe(false);
+    expect(isShelfAllowed({ allowedShelves: [] }, "sci-fi")).toBe(false);
     expect(isShelfAllowed({ allowedShelves: [] }, "x7f3k9")).toBe(false);
   });
 

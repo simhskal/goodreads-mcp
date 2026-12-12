@@ -35,7 +35,7 @@ export function widgetManageContent(input: WidgetManageInput): string {
         <label>Shared shelves
           <input name="shelves" placeholder="read, currently-reading, to-read" />
         </label>
-        <p class="note">Leave empty to share read, currently-reading, and to-read. Slugs are comma-separated.</p>
+        <p class="note">Leave empty to share read, currently-reading, to-read, and favorites. Slugs are comma-separated.</p>
         <label class="check"><input type="checkbox" name="stats" checked /> Show reading totals</label>
         <label class="check"><input type="checkbox" name="reviews" /> Show my reviews</label>
         <button type="submit">Create widget</button>

@@ -73,7 +73,7 @@ export function oauthMcpRoute(auth: GoodreadsAuth, resource: string) {
                   .max(20)
                   .optional()
                   .describe(
-                    "Shelves to share; empty shares read, currently-reading, and to-read",
+                    "Shelves to share; empty shares read, currently-reading, to-read, and favorites",
                   ),
                 theme: z
                   .enum(["editorial", "dark", "minimal", "spines"])
