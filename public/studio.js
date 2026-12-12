@@ -42,14 +42,27 @@ controls.stats.addEventListener("change", update);
 controls.badge.addEventListener("change", update);
 document.getElementById("studio-copy").addEventListener("click", copy);
 
+// Hover or keyboard focus slides the embed code over the widget; the button
+// opens it on touch screens, where there is no hover.
+const codeToggle = document.getElementById("studio-code-toggle");
+codeToggle.addEventListener("click", () => {
+  const open = !stage.classList.contains("is-open");
+  stage.classList.toggle("is-open", open);
+  codeToggle.setAttribute("aria-expanded", String(open));
+  codeToggle.textContent = open ? "Hide code" : "Embed code";
+});
+
 document.querySelectorAll("#studio-code-tabs .tab").forEach((tab) => {
   tab.addEventListener("click", () => selectCode(tab.dataset.code));
 });
 
-document.querySelectorAll("[data-backdrop]").forEach((button) => {
+const backdropButtons = document.querySelectorAll(
+  ".backdrop-toggle [data-backdrop]",
+);
+backdropButtons.forEach((button) => {
   button.addEventListener("click", () => {
     stage.dataset.backdrop = button.dataset.backdrop;
-    document.querySelectorAll("[data-backdrop]").forEach((other) => {
+    backdropButtons.forEach((other) => {
       other.classList.toggle("is-active", other === button);
     });
   });

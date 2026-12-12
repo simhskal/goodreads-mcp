@@ -225,14 +225,57 @@
           <div class="studio">
             <div class="studio-preview">
               <div class="studio-stage" id="studio-stage" data-backdrop="light">
-                <goodreads-shelf
-                  id="studio-widget"
-                  demo="/demo/systems.json"
-                  shelf="read"
-                  layout="shelf"
-                  theme="editorial"
-                  limit="6"
-                ></goodreads-shelf>
+                <div class="studio-widget">
+                  <goodreads-shelf
+                    id="studio-widget"
+                    demo="/demo/systems.json"
+                    shelf="read"
+                    layout="shelf"
+                    theme="editorial"
+                    limit="6"
+                  ></goodreads-shelf>
+                </div>
+                <button
+                  class="code-toggle"
+                  id="studio-code-toggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="studio-slip"
+                >
+                  Embed code
+                </button>
+                <div class="code-slip" id="studio-slip">
+                  <div class="code-head">
+                    <div
+                      class="client-tabs"
+                      id="studio-code-tabs"
+                      role="tablist"
+                    >
+                      <button
+                        type="button"
+                        class="tab is-active"
+                        data-code="html"
+                      >
+                        HTML
+                      </button>
+                      <button type="button" class="tab" data-code="react">
+                        React
+                      </button>
+                      <button type="button" class="tab" data-code="readme">
+                        README
+                      </button>
+                      <button type="button" class="tab" data-code="json">
+                        JSON API
+                      </button>
+                    </div>
+                    <button class="copy-inline" id="studio-copy" type="button">
+                      Copy
+                    </button>
+                  </div>
+                  <div class="config-block studio-code">
+                    <pre><code id="studio-code">Loading…</code></pre>
+                  </div>
+                </div>
               </div>
               <div
                 class="backdrop-toggle"
@@ -304,28 +347,6 @@
                 >
               </div>
 
-              <div class="code-head">
-                <div class="client-tabs" id="studio-code-tabs" role="tablist">
-                  <button type="button" class="tab is-active" data-code="html">
-                    HTML
-                  </button>
-                  <button type="button" class="tab" data-code="react">
-                    React
-                  </button>
-                  <button type="button" class="tab" data-code="readme">
-                    README
-                  </button>
-                  <button type="button" class="tab" data-code="json">
-                    JSON API
-                  </button>
-                </div>
-                <button class="copy-inline" id="studio-copy" type="button">
-                  Copy
-                </button>
-              </div>
-              <div class="config-block studio-code">
-                <pre><code id="studio-code">Loading…</code></pre>
-              </div>
               <p class="studio-note" id="studio-note">
                 Showing a sample shelf. <a href="/connect">Connect once</a> to
                 get a widget id for your own shelves.
