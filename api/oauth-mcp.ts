@@ -6,6 +6,7 @@ import {
   jsonResult,
 } from "../packages/server-local/src/result.js";
 import {
+  registerPrompts,
   registerTools,
   serverImplementation,
 } from "../packages/server-local/src/server.js";
@@ -50,6 +51,50 @@ export function oauthMcpRoute(auth: GoodreadsAuth, resource: string) {
           registerTools(
             server as unknown as Parameters<typeof registerTools>[0],
             library,
+          );
+          registerPrompts(
+            server as unknown as Parameters<typeof registerPrompts>[0],
+          );
+          server.registerTool(
+            "configure_widget",
+            {
+              title: "Configure the bookshelf widget",
+              description:
+                "Create or update the account's public bookshelf widget: enable it, choose shelves, theme, layout, and whether reviews and stats are shown. Requires the account:write OAuth scope.",
+              inputSchema: {
+                enabled: z.boolean().optional(),
+                shelves: z
+                  .array(
+                    z
+                      .string()
+                      .regex(/^[A-Za-z0-9_-]{1,64}$/)
+                      .describe("Shelf slug"),
+                  )
+                  .max(20)
+                  .optional()
+                  .describe("Shelves to share; empty shares every shelf"),
+                theme: z
+                  .enum(["editorial", "dark", "minimal", "spines"])
+                  .optional(),
+                layout: z
+                  .enum(["shelf", "grid", "strip", "currently-reading"])
+                  .optional(),
+                showReviews: z.boolean().optional(),
+                showStats: z.boolean().optional(),
+              },
+            },
+            async (input) => {
+              if (!grantedScopes.has("account:write")) {
+                return errorResult(
+                  new Error("The account:write OAuth scope is required."),
+                );
+              }
+              try {
+                return jsonResult(await library.configureWidget(input));
+              } catch (error) {
+                return errorResult(error);
+              }
+            },
           );
           server.registerTool(
             "delete_account",

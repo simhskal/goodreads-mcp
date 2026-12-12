@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Ask better questions about your Goodreads library, notice patterns in what you read, and choose your next book."
+      content="Ask better questions about your Goodreads library, then put a live shelf on your own site. No Goodreads password required."
     />
     <meta name="theme-color" content="#f7f4ee" />
     <meta
@@ -14,9 +14,12 @@
     />
     <meta
       property="og:description"
-      content="Ask better questions about what you have read. Private by default, with no Goodreads password required."
+      content="Preview your shelves, run real reading questions, and embed a live bookshelf. Private by default, no Goodreads password."
     />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://goodreads-mcp-chi.vercel.app/" />
+    <link rel="stylesheet" href="/styles.css" />
     <title>Goodreads MCP — You’ve read more than you remember</title>
     <script>
       window.va =
@@ -31,855 +34,6 @@
       });
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <style>
-      :root {
-        color-scheme: light;
-        --ground: #f7f4ee;
-        --surface: #fffdfa;
-        --surface-warm: #eee8dc;
-        --ink: #171717;
-        --muted: #68645d;
-        --faint: #918b81;
-        --line: #d9d1c4;
-        --accent: #a23b33;
-        --accent-dark: #7f2b27;
-        --accent-soft: #f0d8d2;
-        --green: #3e765f;
-        --green-soft: #edf4ef;
-        --oak: #c9a77a;
-        --shadow: 0 22px 60px rgba(67, 52, 33, 0.12);
-        --display: Georgia, "Times New Roman", serif;
-        --sans:
-          Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
-          sans-serif;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html {
-        scroll-behavior: smooth;
-      }
-
-      body {
-        margin: 0;
-        color: var(--ink);
-        background: var(--ground);
-        font-family: var(--sans);
-        line-height: 1.55;
-      }
-
-      body::before {
-        position: fixed;
-        z-index: -1;
-        inset: 0;
-        background:
-          radial-gradient(
-            circle at 88% 4%,
-            rgba(201, 167, 122, 0.24),
-            transparent 25rem
-          ),
-          radial-gradient(
-            circle at 4% 48%,
-            rgba(162, 59, 51, 0.06),
-            transparent 22rem
-          );
-        content: "";
-        pointer-events: none;
-      }
-
-      a {
-        color: inherit;
-      }
-
-      button,
-      input {
-        font: inherit;
-      }
-
-      code,
-      pre {
-        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-      }
-
-      .shell {
-        width: min(1160px, calc(100% - 40px));
-        margin: 0 auto;
-      }
-
-      header {
-        display: flex;
-        min-height: 82px;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 1px solid rgba(90, 76, 56, 0.16);
-      }
-
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        font-family: var(--display);
-        font-size: 20px;
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        text-decoration: none;
-      }
-
-      .mark {
-        display: grid;
-        width: 34px;
-        height: 38px;
-        place-items: center;
-        border-radius: 4px 4px 9px 9px;
-        color: var(--surface);
-        background: var(--accent);
-        box-shadow: 4px 5px 0 var(--oak);
-        font-family: var(--sans);
-        font-size: 15px;
-        font-weight: 800;
-      }
-
-      nav {
-        display: flex;
-        align-items: center;
-        gap: 28px;
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      nav a {
-        text-decoration: none;
-      }
-
-      nav a:hover,
-      footer a:hover {
-        color: var(--accent);
-      }
-
-      .nav-cta {
-        padding: 9px 14px;
-        border: 1px solid var(--ink);
-        border-radius: 999px;
-        color: var(--ink);
-        font-weight: 700;
-      }
-
-      .hero {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(360px, 0.82fr);
-        gap: 72px;
-        align-items: center;
-        min-height: 650px;
-        padding: 88px 0 82px;
-      }
-
-      h1,
-      h2,
-      h3,
-      p {
-        margin-top: 0;
-      }
-
-      h1 {
-        max-width: 740px;
-        margin-bottom: 26px;
-        font-family: var(--display);
-        font-size: clamp(58px, 8.2vw, 104px);
-        font-weight: 500;
-        letter-spacing: -0.075em;
-        line-height: 0.9;
-      }
-
-      .lede {
-        max-width: 570px;
-        margin-bottom: 0;
-        color: var(--muted);
-        font-size: clamp(18px, 2vw, 21px);
-        line-height: 1.45;
-      }
-
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 34px;
-      }
-
-      .button {
-        display: inline-flex;
-        min-height: 48px;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 0 19px;
-        border: 1px solid var(--accent);
-        border-radius: 999px;
-        color: var(--surface);
-        background: var(--accent);
-        font-size: 14px;
-        font-weight: 800;
-        text-decoration: none;
-        transition:
-          background 150ms ease,
-          transform 150ms ease;
-      }
-
-      .button:hover {
-        background: var(--accent-dark);
-        transform: translateY(-1px);
-      }
-
-      .button.secondary {
-        border-color: var(--line);
-        color: var(--ink);
-        background: transparent;
-      }
-
-      .button.secondary:hover {
-        background: var(--surface);
-      }
-
-      .privacy-line {
-        display: flex;
-        max-width: 520px;
-        align-items: flex-start;
-        gap: 9px;
-        margin-top: 20px;
-        color: var(--faint);
-        font-size: 13px;
-      }
-
-      .privacy-line strong {
-        color: var(--muted);
-      }
-
-      .privacy-line svg {
-        flex: 0 0 auto;
-        margin-top: 3px;
-      }
-
-      .hero-art {
-        position: relative;
-        isolation: isolate;
-        min-height: 500px;
-      }
-
-      .paper-card {
-        position: absolute;
-        z-index: 1;
-        padding: 24px;
-        border: 1px solid rgba(106, 83, 53, 0.18);
-        background: var(--surface);
-        box-shadow: var(--shadow);
-      }
-
-      .question-card {
-        z-index: 3;
-        top: 12px;
-        right: 0;
-        width: min(100%, 470px);
-        padding: 30px;
-        border-radius: 28px;
-        transform: rotate(1.2deg);
-      }
-
-      .question-card::after {
-        position: absolute;
-        top: 55px;
-        right: 34px;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: #e1b74c;
-        box-shadow: none;
-        content: "";
-      }
-
-      .question-card h2 {
-        max-width: none;
-        margin: 17px 0 25px;
-        font-family: var(--display);
-        font-size: 29px;
-        font-weight: 500;
-        letter-spacing: -0.05em;
-        line-height: 1.02;
-      }
-
-      .prompt {
-        padding: 19px 18px;
-        border: 0;
-        border-radius: 16px;
-        color: var(--muted);
-        background: #f0ede4;
-        font-family: var(--display);
-        font-size: 20px;
-        line-height: 1.2;
-      }
-
-      .prompt + .prompt {
-        margin-top: 13px;
-      }
-
-      .answer-list {
-        display: grid;
-        gap: 14px;
-        margin-top: 24px;
-      }
-
-      .answer-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      .answer-number {
-        display: grid;
-        width: 28px;
-        height: 28px;
-        flex: 0 0 auto;
-        place-items: center;
-        border-radius: 50%;
-        color: var(--green);
-        background: #dcece3;
-        font-weight: 800;
-      }
-
-      .answer-row:nth-child(2) .answer-number {
-        color: #927025;
-        background: #f5e9b9;
-      }
-
-      .answer-row:nth-child(3) .answer-number {
-        color: #8c4b3f;
-        background: #eadbd6;
-      }
-
-      .answer-link {
-        margin-top: 23px;
-        padding-top: 16px;
-        border-top: 1px solid var(--line);
-        color: var(--green);
-        font-size: 14px;
-        font-weight: 800;
-      }
-
-      .shelf {
-        display: none;
-      }
-
-      .shelf::before {
-        display: none;
-      }
-
-      .section {
-        padding: 92px 0;
-        border-top: 1px solid rgba(90, 76, 56, 0.16);
-      }
-
-      .section-heading {
-        display: grid;
-        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-        gap: 64px;
-        align-items: end;
-        margin-bottom: 42px;
-      }
-
-      h2 {
-        margin-bottom: 0;
-        font-family: var(--display);
-        font-size: clamp(36px, 5vw, 62px);
-        font-weight: 500;
-        letter-spacing: -0.065em;
-        line-height: 0.96;
-      }
-
-      .section-heading p {
-        max-width: 560px;
-        margin-bottom: 2px;
-        color: var(--muted);
-        font-size: 17px;
-        line-height: 1.5;
-      }
-
-      .outcomes {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0;
-        border-top: 1px solid var(--line);
-        border-bottom: 1px solid var(--line);
-      }
-
-      .outcome {
-        min-height: 226px;
-        padding: 27px 28px 30px 0;
-      }
-
-      .outcome + .outcome {
-        padding-left: 28px;
-        border-left: 1px solid var(--line);
-      }
-
-      .outcome-number {
-        display: block;
-        margin-bottom: 29px;
-        color: var(--accent);
-        font-family: var(--display);
-        font-size: 20px;
-      }
-
-      .outcome h3 {
-        margin-bottom: 8px;
-        font-family: var(--display);
-        font-size: 27px;
-        font-weight: 500;
-        letter-spacing: -0.04em;
-      }
-
-      .outcome p {
-        max-width: 290px;
-        margin-bottom: 0;
-        color: var(--muted);
-        font-size: 15px;
-      }
-
-      .setup-section {
-        display: block;
-      }
-
-      .setup-heading {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 0.72fr);
-        gap: 64px;
-        align-items: end;
-        margin-bottom: 42px;
-      }
-
-      .setup-heading p {
-        max-width: 470px;
-        margin: 0 0 2px;
-        color: var(--muted);
-        font-size: 17px;
-        line-height: 1.5;
-      }
-
-      .guided-setup {
-        display: grid;
-        gap: 10px;
-        margin-top: 32px;
-      }
-
-      .setup-commands {
-        display: grid;
-        gap: 8px;
-      }
-
-      .setup-command,
-      .copy-row {
-        display: flex;
-        min-width: 0;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        min-height: 60px;
-        padding: 0 9px 0 16px;
-        border: 1px solid #d4d0c5;
-        border-radius: 12px;
-        color: var(--ink);
-        background: #f8faf7;
-        font-size: 13px;
-      }
-
-      .setup-command code,
-      .copy-row code {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .copy {
-        flex: 0 0 auto;
-        min-width: 62px;
-        padding: 10px 12px;
-        border: 0;
-        border-radius: 8px;
-        color: var(--ink);
-        background: #f2f0ea;
-        font-size: 12px;
-        font-weight: 800;
-        cursor: pointer;
-      }
-
-      .copy:hover {
-        background: white;
-      }
-
-      .steps {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-      }
-
-      .step {
-        min-width: 0;
-        min-height: 420px;
-        padding: 30px;
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        background: var(--surface);
-      }
-
-      .step > div {
-        display: block;
-      }
-
-      .number {
-        display: grid;
-        width: 52px;
-        height: 52px;
-        place-items: center;
-        border-radius: 50%;
-        color: var(--surface);
-        background: var(--green);
-        font-family: var(--sans);
-        font-size: 18px;
-        font-weight: 800;
-      }
-
-      .step h3 {
-        margin: 28px 0 15px;
-        font-family: var(--sans);
-        font-size: 24px;
-        font-weight: 500;
-        letter-spacing: -0.04em;
-      }
-
-      .step p {
-        margin: 0;
-        color: var(--muted);
-        font-size: 15px;
-        line-height: 1.5;
-      }
-
-      .step a,
-      .step strong {
-        color: var(--ink);
-        font-weight: 750;
-      }
-
-      details {
-        margin-top: 18px;
-        padding-top: 12px;
-        border-top: 1px solid var(--line);
-      }
-
-      summary {
-        color: var(--ink);
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 750;
-      }
-
-      details[open] summary {
-        margin-bottom: 14px;
-      }
-
-      .helper {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 9px;
-        margin-top: 15px;
-      }
-
-      .helper input {
-        width: 100%;
-        min-height: 44px;
-        padding: 0 12px;
-        border: 1px solid var(--line);
-        border-radius: 2px;
-        outline: none;
-        color: var(--ink);
-        background: var(--surface);
-        font-size: 13px;
-      }
-
-      .helper input:focus {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(162, 59, 51, 0.12);
-      }
-
-      .result {
-        min-height: 22px;
-        margin: 8px 0 0 !important;
-        color: var(--accent-dark);
-        font-size: 13px !important;
-      }
-
-      .ready-card {
-        margin-top: 32px;
-        padding: 20px;
-        border-radius: 16px;
-        background: #f0ede4;
-        font-family: var(--display);
-        font-size: 20px;
-        line-height: 1.2;
-      }
-
-      .ready-card strong {
-        display: block;
-        margin-top: 24px;
-        color: var(--green);
-        font-family: var(--sans);
-        font-size: 14px;
-        font-weight: 800;
-      }
-
-      .advanced {
-        margin-top: 94px;
-        padding: 30px;
-        background: var(--surface-warm);
-      }
-
-      .advanced-head {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 20px;
-        margin-bottom: 22px;
-      }
-
-      .advanced h2 {
-        font-size: clamp(31px, 4vw, 47px);
-      }
-
-      .advanced-head p {
-        max-width: 430px;
-        margin-bottom: 0;
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      .commands {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 14px;
-      }
-
-      .command-card {
-        min-width: 0;
-        padding: 20px;
-        background: var(--surface);
-      }
-
-      .command-card h3 {
-        margin-bottom: 5px;
-        font-family: var(--display);
-        font-size: 22px;
-        font-weight: 500;
-      }
-
-      .command-card p {
-        min-height: 44px;
-        margin-bottom: 14px;
-        color: var(--muted);
-        font-size: 13px;
-      }
-
-      .config-block {
-        position: relative;
-        overflow: hidden;
-        border: 1px solid #3c3832;
-        color: #f6f2ea;
-        background: #282522;
-      }
-
-      .config-block pre {
-        margin: 0;
-        padding: 16px 76px 16px 15px;
-        overflow-x: auto;
-        font-size: 11px;
-        line-height: 1.7;
-      }
-
-      .config-block .copy {
-        position: absolute;
-        top: 9px;
-        right: 9px;
-      }
-
-      .notice {
-        display: flex;
-        gap: 10px;
-        margin-top: 14px;
-        padding: 15px 0 0;
-        border-top: 1px solid rgba(106, 83, 53, 0.22);
-        color: var(--muted);
-        font-size: 13px;
-      }
-
-      .notice strong {
-        color: var(--ink);
-      }
-
-      footer {
-        display: flex;
-        justify-content: space-between;
-        gap: 24px;
-        padding: 38px 0 48px;
-        border-top: 1px solid rgba(90, 76, 56, 0.16);
-        color: var(--muted);
-        font-size: 13px;
-      }
-
-      footer p {
-        margin: 0;
-      }
-
-      footer a {
-        color: var(--ink);
-        font-weight: 700;
-        text-decoration: none;
-      }
-
-      @media (max-width: 860px) {
-        .hero {
-          grid-template-columns: minmax(0, 1fr) minmax(300px, 0.78fr);
-          gap: 40px;
-        }
-
-        h1 {
-          font-size: clamp(54px, 9vw, 78px);
-        }
-
-        .setup-heading {
-          grid-template-columns: 1fr;
-          gap: 18px;
-        }
-      }
-
-      @media (max-width: 700px) {
-        .shell {
-          width: min(100% - 28px, 560px);
-        }
-
-        header {
-          min-height: 70px;
-        }
-
-        nav {
-          gap: 14px;
-        }
-
-        nav a:not(.nav-cta) {
-          display: none;
-        }
-
-        .hero {
-          display: block;
-          min-height: auto;
-          padding: 69px 0 72px;
-        }
-
-        h1 {
-          max-width: 540px;
-          font-size: clamp(55px, 16vw, 82px);
-        }
-
-        .hero-art {
-          min-height: 420px;
-          margin-top: 52px;
-        }
-
-        .question-card {
-          right: 0;
-          width: 100%;
-          padding: 24px;
-        }
-
-        .section {
-          padding: 68px 0;
-        }
-
-        .section-heading {
-          display: block;
-          margin-bottom: 30px;
-        }
-
-        .section-heading p {
-          margin-top: 18px;
-        }
-
-        .outcomes,
-        .commands,
-        .guided-setup,
-        .steps {
-          grid-template-columns: 1fr;
-        }
-
-        .outcome {
-          min-height: auto;
-          padding: 23px 0 25px;
-        }
-
-        .outcome + .outcome {
-          padding-left: 0;
-          border-top: 1px solid var(--line);
-          border-left: 0;
-        }
-
-        .outcome-number {
-          margin-bottom: 13px;
-        }
-
-        .setup-heading p {
-          margin-top: 18px;
-        }
-
-        .step {
-          min-height: auto;
-          padding: 24px;
-        }
-
-        .step h3 {
-          margin: 28px 0 12px;
-        }
-
-        .advanced {
-          margin-top: 68px;
-          padding: 22px 18px;
-        }
-
-        .advanced-head {
-          display: block;
-        }
-
-        .advanced-head p {
-          margin-top: 14px;
-        }
-
-        .command-card p {
-          min-height: auto;
-        }
-
-        footer {
-          flex-direction: column;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
-        }
-
-        .button {
-          transition: none;
-        }
-      }
-    </style>
   </head>
   <body>
     <div class="shell">
@@ -889,28 +43,72 @@
           Goodreads MCP
         </a>
         <nav aria-label="Primary navigation">
-          <a href="#why">Why this exists</a>
+          <a href="#demo">Try it</a>
+          <a href="#studio">Widget</a>
+          <a href="#why">Why</a>
           <a href="/analytics/">Analytics</a>
-          <a href="#setup">Setup</a>
           <a class="nav-cta" href="#setup">Get started</a>
         </nav>
       </header>
 
       <main>
         <section class="hero">
-          <div>
+          <div class="hero-copy">
+            <p class="eyebrow">Your library, as a live surface</p>
             <h1>You’ve read more than you remember.</h1>
             <p class="lede">
-              Goodreads is good at keeping a list. Goodreads MCP lets you ask it
-              questions. Which books changed how you think about work? What do
-              you keep returning to? What should you read next?
+              Connect Goodreads once and this page becomes yours: what you’re
+              reading, what you loved, and what your answers sound like. Then
+              put a live shelf on your own site.
             </p>
-            <div class="actions">
-              <a class="button" href="#setup"
-                >Connect Goodreads <span aria-hidden="true">↗</span></a
-              >
-              <a class="button secondary" href="#why">See an example</a>
+
+            <form class="try-form" id="try-form" novalidate>
+              <label class="sr-only" for="widget-id">Your widget id</label>
+              <input
+                id="widget-id"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Widget id, e.g. w_k9x3m2…"
+              />
+              <button class="button" type="submit">Load my shelf</button>
+            </form>
+            <p class="form-note" id="form-note" aria-live="polite">
+              Goodreads only shares shelves with your private feed key.
+              <a href="/connect">Connect once</a>; the key stays encrypted on
+              our server, and you get a widget id to paste here.
+            </p>
+
+            <div class="demo-row">
+              <span class="demo-label">No library handy? Try</span>
+              <div class="chips" id="demo-chips" role="list">
+                <button
+                  type="button"
+                  class="chip"
+                  data-demo="systems"
+                  role="listitem"
+                >
+                  The systems thinker
+                </button>
+                <button
+                  type="button"
+                  class="chip"
+                  data-demo="literary"
+                  role="listitem"
+                >
+                  The literary year
+                </button>
+                <button
+                  type="button"
+                  class="chip"
+                  data-demo="builders"
+                  role="listitem"
+                >
+                  The builder’s shelf
+                </button>
+              </div>
             </div>
+
             <p class="privacy-line">
               <svg
                 width="16"
@@ -940,29 +138,185 @@
             </p>
           </div>
 
-          <div
-            class="hero-art"
-            aria-label="Example question and answer from your Goodreads library"
-          >
-            <div class="paper-card question-card">
-              <h2>“Make me a reading brief I can share.”</h2>
-              <div class="answer-list">
-                <div class="answer-row">
-                  <span class="answer-number">1</span>
-                  <span>42 books finished · 14,806 pages</span>
-                </div>
-                <div class="answer-row">
-                  <span class="answer-number">2</span>
-                  <span>4.6/5 average rating · 31 books rated</span>
-                </div>
-                <div class="answer-row">
-                  <span class="answer-number">3</span>
-                  <span>Most-read author · Ursula K. Le Guin</span>
-                </div>
+          <aside class="preview-card" aria-live="polite">
+            <div class="preview-head">
+              <span class="eyebrow" id="preview-shelf-label"
+                >A sample library</span
+              >
+              <span class="preview-source" id="preview-source">demo</span>
+            </div>
+            <div id="preview-body">
+              <p class="preview-placeholder">
+                Pick a demo shelf or paste your profile to see real books.
+              </p>
+            </div>
+            <div class="preview-stats" id="preview-stats" hidden></div>
+            <p class="preview-note" id="preview-note" hidden></p>
+          </aside>
+        </section>
+
+        <section class="section" id="demo">
+          <div class="section-heading">
+            <h2>Ask something you actually want to know.</h2>
+            <p>
+              These run against the shelf you just loaded, using the same facts
+              the MCP tools return. Nothing is invented for effect.
+            </p>
+          </div>
+
+          <div class="simulator">
+            <div class="prompt-list" id="prompt-buttons">
+              <button type="button" class="prompt" data-prompt="next">
+                <span>What should I read next?</span>
+                <small>search_library · get_reading_list</small>
+              </button>
+              <button type="button" class="prompt" data-prompt="brief">
+                <span>Make my reading brief.</span>
+                <small>reading_brief · reading_stats</small>
+              </button>
+              <button type="button" class="prompt" data-prompt="five">
+                <span>What do my five-star books have in common?</span>
+                <small>search_library</small>
+              </button>
+              <button type="button" class="prompt" data-prompt="authors">
+                <span>Which authors do I return to most?</span>
+                <small>reading_stats</small>
+              </button>
+            </div>
+
+            <div class="answer-card">
+              <div class="trace" id="prompt-trace">
+                <span class="trace-line">Waiting for a library…</span>
               </div>
-              <div class="answer-link">
-                Fact-only Markdown, ready to make your own →
+              <div class="answer" id="prompt-answer">
+                <p class="preview-placeholder">
+                  Load a demo or your profile, then choose a question.
+                </p>
               </div>
+              <p class="answer-label" id="answer-label" hidden>
+                Sample output · computed from the loaded shelf
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="studio">
+          <div class="section-heading">
+            <h2>Make it yours. Then take the code.</h2>
+            <p>
+              This is the real widget. Change the shelf, layout, and theme; the
+              snippets follow. Your own shelves need a one-time connect.
+            </p>
+          </div>
+
+          <div class="studio">
+            <div class="studio-preview">
+              <div class="studio-stage" id="studio-stage" data-backdrop="light">
+                <goodreads-shelf
+                  id="studio-widget"
+                  demo="/demo/systems.json"
+                  shelf="read"
+                  layout="shelf"
+                  theme="editorial"
+                  limit="6"
+                ></goodreads-shelf>
+              </div>
+              <div
+                class="backdrop-toggle"
+                role="group"
+                aria-label="Preview backdrop"
+              >
+                <button
+                  type="button"
+                  class="tab is-active"
+                  data-backdrop="light"
+                >
+                  Light
+                </button>
+                <button type="button" class="tab" data-backdrop="dark">
+                  Dark
+                </button>
+              </div>
+            </div>
+
+            <div class="studio-controls">
+              <div class="control-grid">
+                <label>
+                  <span>Shelf</span>
+                  <select id="studio-shelf">
+                    <option value="currently-reading">Currently reading</option>
+                    <option value="read">Recently read</option>
+                    <option value="to-read">To read</option>
+                    <option value="favorites">Favorites</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Layout</span>
+                  <select id="studio-layout">
+                    <option value="shelf">Shelf</option>
+                    <option value="grid">Grid</option>
+                    <option value="strip">Strip</option>
+                    <option value="currently-reading">Featured</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Theme</span>
+                  <select id="studio-theme">
+                    <option value="editorial">Editorial</option>
+                    <option value="dark">Dark</option>
+                    <option value="minimal">Minimal</option>
+                    <option value="spines">Spines</option>
+                  </select>
+                </label>
+                <label class="range">
+                  <span>Books <output id="studio-limit-value">6</output></span>
+                  <input
+                    id="studio-limit"
+                    type="range"
+                    min="1"
+                    max="20"
+                    value="6"
+                  />
+                </label>
+              </div>
+
+              <div class="toggles">
+                <label
+                  ><input type="checkbox" id="studio-stats" checked /> Show
+                  reading stats</label
+                >
+                <label
+                  ><input type="checkbox" id="studio-badge" /> Hide the
+                  badge</label
+                >
+              </div>
+
+              <div class="code-head">
+                <div class="client-tabs" id="studio-code-tabs" role="tablist">
+                  <button type="button" class="tab is-active" data-code="html">
+                    HTML
+                  </button>
+                  <button type="button" class="tab" data-code="react">
+                    React
+                  </button>
+                  <button type="button" class="tab" data-code="readme">
+                    README
+                  </button>
+                  <button type="button" class="tab" data-code="json">
+                    JSON API
+                  </button>
+                </div>
+                <button class="copy-inline" id="studio-copy" type="button">
+                  Copy
+                </button>
+              </div>
+              <div class="config-block studio-code">
+                <pre><code id="studio-code">Loading…</code></pre>
+              </div>
+              <p class="studio-note" id="studio-note">
+                Showing a sample shelf. <a href="/connect">Connect once</a> to
+                get a widget id for your own shelves.
+              </p>
             </div>
           </div>
         </section>
@@ -972,9 +326,8 @@
             <h2>A reading list is a record. It can also be a way to think.</h2>
             <p>
               Most of us read a book, mark it read, and move on. Later, the
-              useful part is hard to recover. This connects your Goodreads
-              history to Claude or Codex so you can search it, look for
-              patterns, and make decisions from your own experience.
+              useful part is hard to recover. Goodreads MCP connects that
+              history to Claude, Codex, and your own site.
             </p>
           </div>
 
@@ -983,8 +336,8 @@
               <span class="outcome-number">01</span>
               <h3>Find the book</h3>
               <p>
-                Find the title, author, or half-remembered idea hiding somewhere
-                in your shelves.
+                Recover the title, author, or half-remembered idea hiding in
+                your shelves.
               </p>
             </article>
             <article class="outcome">
@@ -1004,204 +357,122 @@
               </p>
             </article>
           </div>
-
-          <div class="ready-card" aria-label="Four prompts to try first">
-            Start with one of these: “Create my reading brief for 2026.” · “What
-            do my five-star books have in common?” · “Pick three books from my
-            to-read shelf.” · “Which unfinished series should I return to?”
-            <strong>Copy a prompt. Ask a real question.</strong>
-          </div>
         </section>
 
         <section class="section" id="setup">
-          <div class="setup-section">
-            <div class="setup-heading">
-              <div>
-                <h2>Connect it once. Then just ask.</h2>
-              </div>
-              <p>
-                The setup is a little technical because computers are. The
-                useful part is simple.
-              </p>
+          <div class="setup-heading">
+            <div>
+              <h2>Connect it once. Then just ask.</h2>
             </div>
+            <p>
+              One click for Claude and Cursor. One command for Claude Code,
+              Codex, or a local-only install.
+            </p>
+          </div>
 
-            <div class="steps">
-              <article class="step">
-                <span class="number">1</span>
-                <h3>Tell us where to connect</h3>
-                <p>
-                  Choose Claude or Codex and run one command. A browser window
-                  opens on your device.
-                </p>
-                <div class="guided-setup" id="guided-setup">
-                  <div class="setup-commands">
-                    <div class="setup-command">
-                      <code>setup --client claude</code>
-                      <button
-                        class="copy"
-                        data-copy="npx -y @organized-chaos/goodreads-mcp setup --client claude"
-                        type="button"
-                      >
-                        Copy
-                      </button>
-                    </div>
-                    <div class="setup-command">
-                      <code>setup --client codex</code>
-                      <button
-                        class="copy"
-                        data-copy="npx -y @organized-chaos/goodreads-mcp setup --client codex"
-                        type="button"
-                      >
-                        Copy
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </article>
+          <div
+            class="client-tabs"
+            role="tablist"
+            aria-label="Choose your client"
+          >
+            <button
+              type="button"
+              class="tab is-active"
+              role="tab"
+              aria-selected="true"
+              data-client="claude"
+            >
+              Claude
+            </button>
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              aria-selected="false"
+              data-client="cursor"
+            >
+              Cursor
+            </button>
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              aria-selected="false"
+              data-client="code"
+            >
+              Claude Code
+            </button>
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              aria-selected="false"
+              data-client="codex"
+            >
+              Codex
+            </button>
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              aria-selected="false"
+              data-client="local"
+            >
+              Local
+            </button>
+          </div>
 
-              <article class="step">
-                <span class="number">2</span>
-                <h3>Sign in normally</h3>
-                <p>
-                  Goodreads is the only place that sees your password. We’ll
-                  find the profile and library details we need.
-                  <a
-                    href="https://www.goodreads.com/"
-                    target="_blank"
-                    rel="noreferrer"
-                    >Open Goodreads ↗</a
-                  >
-                </p>
-                <details>
-                  <summary>Having trouble? Find your ID manually.</summary>
-                  <div class="helper">
-                    <input
-                      id="profile-url"
-                      type="url"
-                      inputmode="url"
-                      placeholder="https://www.goodreads.com/user/show/12345678-name"
-                      aria-label="Goodreads profile URL"
-                    />
-                    <button class="button" id="find-id" type="button">
-                      Find my ID
-                    </button>
-                  </div>
-                  <p class="result" id="id-result" aria-live="polite"></p>
-                </details>
-              </article>
-
-              <article class="step">
-                <span class="number">3</span>
-                <h3>Ask the obvious question</h3>
-                <p>
-                  The setup saves the connection on your computer. Then ask
-                  something you actually want to know:
-                </p>
-                <div class="ready-card">
-                  “What should I read next?”
-                  <strong>Your library is ready →</strong>
-                </div>
-              </article>
+          <div class="client-panel" id="client-panel">
+            <div class="client-copy" id="client-copy">
+              <h3>Claude</h3>
+              <p>
+                Add Goodreads as a custom connector, then sign in and paste your
+                profile URL.
+              </p>
+              <a
+                class="button"
+                href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Goodreads&connectorUrl=https%3A%2F%2Fgoodreads-mcp-chi.vercel.app%2Foauth%2Fmcp"
+                target="_blank"
+                rel="noreferrer"
+                >Add to Claude ↗</a
+              >
+            </div>
+            <div class="config-block">
+              <pre><code id="client-config">https://goodreads-mcp-chi.vercel.app/oauth/mcp</code></pre>
+              <button
+                class="copy"
+                type="button"
+                data-copy-target="client-config"
+              >
+                Copy
+              </button>
             </div>
           </div>
 
-          <div class="advanced" id="advanced">
-            <div class="advanced-head">
-              <h2>If you’re curious about the machinery.</h2>
-              <p>
-                There is a local option and a hosted Vercel option. Both let
-                your AI read the same library; the difference is where the
-                connection runs.
-              </p>
-            </div>
-            <div class="commands">
-              <article class="command-card">
-                <h3>On your computer</h3>
-                <p>Your connection details stay on your machine.</p>
-                <div class="config-block">
-                  <pre><code>command: npx
-args: -y, @organized-chaos/goodreads-mcp
-environment:
-  GOODREADS_USER_ID
-  GOODREADS_RSS_KEY</code></pre>
-                  <button
-                    class="copy"
-                    data-copy="npx -y @organized-chaos/goodreads-mcp"
-                    type="button"
-                  >
-                    Copy
-                  </button>
-                </div>
-              </article>
-              <article class="command-card">
-                <h3>Hosted on Vercel</h3>
-                <p>
-                  The shared host uses OAuth. Sign in through your client, then
-                  enter the optional RSS key on the connect page. It is
-                  encrypted before storage.
-                </p>
-                <div class="config-block">
-                  <pre><code>url: https://goodreads-mcp-chi.vercel.app/oauth/mcp</code></pre>
-                  <button
-                    class="copy"
-                    data-copy="https://goodreads-mcp-chi.vercel.app/oauth/mcp"
-                    type="button"
-                  >
-                    Copy
-                  </button>
-                </div>
-              </article>
-            </div>
-            <div class="notice">
-              <span aria-hidden="true">↳</span>
-              <span
-                ><strong>We’ve kept this deliberately boring.</strong> No
-                Goodreads password, no session cookies, and no scraping. The
-                hosted server encrypts the optional RSS key before storing
-                it.</span
-              >
-            </div>
+          <div class="notice">
+            <span aria-hidden="true">↳</span>
+            <span
+              ><strong>We’ve kept this deliberately boring.</strong> No
+              Goodreads password, no session cookies, and no scraping. The
+              hosted server encrypts the optional RSS key before storing
+              it.</span
+            >
           </div>
         </section>
       </main>
 
       <footer>
         <p>For people with too many books and not enough memory.</p>
+        <p>
+          <a href="https://github.com/simhskal/goodreads-mcp">GitHub</a> ·
+          <a href="/analytics/">Analytics</a> ·
+          <a href="/health">Status</a>
+        </p>
       </footer>
     </div>
 
-    <script>
-      const copyButtons = document.querySelectorAll("[data-copy]");
-      for (const button of copyButtons) {
-        button.addEventListener("click", async () => {
-          await navigator.clipboard.writeText(button.dataset.copy);
-          const label = button.textContent;
-          button.textContent = "Copied";
-          window.setTimeout(() => {
-            button.textContent = label;
-          }, 1400);
-        });
-      }
-
-      const profileInput = document.querySelector("#profile-url");
-      const result = document.querySelector("#id-result");
-      document.querySelector("#find-id").addEventListener("click", () => {
-        const match = profileInput.value.match(
-          /goodreads\.com\/user\/show\/(\d+)/i,
-        );
-        if (!match) {
-          result.textContent =
-            "That does not look like a Goodreads profile URL. Try copying the full URL from your profile page.";
-          result.style.color = "var(--accent-dark)";
-          return;
-        }
-
-        result.innerHTML =
-          "Your Goodreads user ID is <strong>" +
-          match[1] +
-          "</strong>. Copy this value into <code>GOODREADS_USER_ID</code>.";
-        result.style.color = "var(--accent-dark)";
-      });
-    </script>
+    <script type="module" src="/sdk/v1/goodreads-shelf.js"></script>
+    <script type="module" src="/studio.js"></script>
+    <script type="module" src="/app.js"></script>
   </body>
 </html>

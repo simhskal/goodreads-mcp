@@ -70,6 +70,54 @@ To keep the library on your machine, run
 | `reading_brief`         | Create a fact-only, shareable Markdown reading summary            |
 | `search_library`        | Search your own library by title, author, ISBN, or shelf          |
 | `get_book`              | Find a library book and enrich ISBN metadata through Open Library |
+| `get_widget_snippet`    | Return embed snippets for a website, React app, or GitHub README  |
+
+The hosted OAuth endpoint (`/oauth/mcp`) adds two account tools.
+`configure_widget` turns your website widget on or off and sets its shelves,
+theme, layout, and whether reviews and stats show; it needs the
+`account:write` scope. `delete_account` is described under privacy below.
+
+### Prompts
+
+Clients that support MCP prompts list these as ready-made starting points:
+
+| Prompt                     | Asks for                                                    |
+| -------------------------- | ----------------------------------------------------------- |
+| `what_to_read_next`        | Picks from your to-read shelf, based on your ratings        |
+| `reading_year_in_review`   | A year of reading: totals, highlights, and patterns         |
+| `five_star_patterns`       | What your five-star books have in common                    |
+| `website_bookshelf_widget` | A bookshelf embed for your site, with shelf and theme picks |
+
+## Embed your shelf
+
+Put a live shelf on a website or a GitHub profile. Build one at
+[`/widget`](https://goodreads-mcp-chi.vercel.app/widget), or ask your client
+for `get_widget_snippet`.
+
+```html
+<script
+  type="module"
+  src="https://goodreads-mcp-chi.vercel.app/sdk/v1/goodreads-shelf.js"
+></script>
+<goodreads-shelf
+  widget="YOUR_WIDGET_ID"
+  shelf="currently-reading"
+></goodreads-shelf>
+```
+
+For a README, use the SVG card:
+
+```markdown
+![Currently reading](https://goodreads-mcp-chi.vercel.app/api/v1/card.svg?widget=YOUR_WIDGET_ID&shelf=currently-reading&theme=editorial)
+```
+
+Goodreads serves shelf feeds only with the owner's private RSS key, so every
+embed uses a widget id (`w_...`). Connect once at
+[`/connect`](https://goodreads-mcp-chi.vercel.app/connect) and turn on the
+website widget to get one. The key stays encrypted on the server; a widget id
+never exposes it, and you can revoke or rotate the id at any time. React
+components, the typed client, and every attribute are documented in
+[`packages/widget`](packages/widget/README.md).
 
 ## Run locally
 
@@ -357,9 +405,12 @@ Workspace layout:
 packages/core           RSS, CSV, library queries, stats, Open Library
 packages/server-local   stdio MCP server published as @organized-chaos/goodreads-mcp
 packages/server-vercel  OAuth, Postgres storage, and hosted library service
+packages/widget         Embeddable shelf web component, React wrapper, and client
 api/server.ts           Vercel endpoint at /mcp (OAuth on the shared host, headers when self-hosted)
 api/oauth-mcp.ts        OAuth Vercel Streamable HTTP endpoint at /oauth/mcp
 api/health.ts           Config health check; does not open a database connection
+api/v1/                 Public widget JSON, SVG card, and landing-page preview
+api/widget.ts           Widget builder page at /widget
 ```
 
 See [AGENTS.md](AGENTS.md) for an architecture and conventions brief,
