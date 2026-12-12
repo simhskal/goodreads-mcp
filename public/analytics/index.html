@@ -8,91 +8,25 @@
       content="Public npm download trends for Goodreads MCP."
     />
     <meta name="theme-color" content="#e3e7e4" />
+    <link
+      rel="preload"
+      href="/fonts/im-fell-english-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/literata-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
     <title>npm analytics — Goodreads MCP</title>
     <style>
-      @font-face {
-        font-family: "IM Fell English";
-        font-style: normal;
-        font-weight: 400;
-        font-display: swap;
-        src: url("/fonts/im-fell-english-latin.woff2") format("woff2");
-      }
-      @font-face {
-        font-family: Literata;
-        font-style: normal;
-        font-weight: 400 600;
-        font-display: swap;
-        src: url("/fonts/literata-latin.woff2") format("woff2");
-      }
-      :root {
-        color-scheme: light;
-        --ground: #e3e7e4;
-        --surface: #f4f5f1;
-        --ink: #1f2537;
-        --muted: #454c61;
-        --faint: #5a6073;
-        --line: #c4c9c5;
-        --accent: #a2432f;
-        --green: #2c6468;
-        --green-soft: #dcebe9;
-        --oak: #e0a93f;
-        --display: "IM Fell English", Georgia, "Times New Roman", serif;
-        --sans: Literata, Georgia, "Times New Roman", serif;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        color: var(--ink);
-        background: var(--ground);
-        font-family: var(--sans);
-        line-height: 1.55;
-      }
-      a {
-        color: inherit;
-      }
-      .shell {
-        width: min(960px, calc(100% - 36px));
-        margin: 0 auto;
-      }
-      header {
-        display: flex;
-        min-height: 78px;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        font-family: var(--display);
-        font-size: 24px;
-        line-height: 1;
-        text-decoration: none;
-        white-space: nowrap;
-      }
-      .back-link {
-        display: inline-flex;
-        min-height: 44px;
-        align-items: center;
-        color: var(--muted);
-        font-size: 15px;
-        text-decoration: none;
-      }
-      .back-link:hover {
-        color: var(--ink);
-        text-decoration: underline;
-        text-underline-offset: 4px;
-      }
       main {
         padding: 64px 0 54px;
-      }
-      h1,
-      h2,
-      p {
-        margin-top: 0;
       }
       h1 {
         margin-bottom: 12px;
@@ -251,25 +185,7 @@
         color: var(--accent);
         font-weight: 600;
       }
-      footer {
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-        padding: 24px 0 36px;
-        border-top: 1px solid rgba(31, 37, 55, 0.14);
-        color: var(--muted);
-        font-size: 14px;
-      }
-      footer p {
-        margin: 0;
-      }
       @media (max-width: 600px) {
-        .shell {
-          width: min(100% - 28px, 480px);
-        }
-        header {
-          min-height: 68px;
-        }
         main {
           padding: 46px 0 40px;
         }
@@ -320,10 +236,6 @@
         .chart-foot {
           font-size: 11px;
         }
-        footer {
-          flex-direction: column;
-          gap: 8px;
-        }
       }
       @media (prefers-reduced-motion: reduce) {
         *,
@@ -337,8 +249,14 @@
   <body>
     <div class="shell">
       <header>
-        <a class="brand" href="/" aria-label="Goodreads MCP home"
-          ><svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true">
+        <a class="brand" href="/" aria-label="Goodreads MCP home">
+          <svg
+            class="mark"
+            width="34"
+            height="26"
+            viewBox="0 0 34 26"
+            aria-hidden="true"
+          >
             <path
               d="M17 6C12 2 6 2 2 3.5V23C6 21.5 12 21.5 17 25C22 21.5 28 21.5 32 23V3.5C28 2 22 2 17 6Z"
               fill="#f3eddf"
@@ -347,10 +265,17 @@
               stroke-linejoin="round"
             />
             <path d="M17 6V25" stroke="#1f2537" stroke-width="1.6" />
-            <path d="M22 4.6V14L24.5 12L27 14V3.8" fill="#a2432f" /></svg
-          >Goodreads MCP</a
-        >
-        <a class="back-link" href="/">← Back to home</a>
+            <path d="M22 4.6V14L24.5 12L27 14V3.8" fill="#a2432f" />
+          </svg>
+          Goodreads MCP
+        </a>
+        <nav aria-label="Primary navigation">
+          <a href="/#studio">Widget</a>
+          <a href="/#why">Why</a>
+          <a href="/#demo">Try it</a>
+          <a href="/analytics/" aria-current="page">Analytics</a>
+          <a class="nav-cta" href="/#setup">Get started</a>
+        </nav>
       </header>
       <main>
         <h1>Goodreads MCP, in numbers.</h1>
@@ -454,8 +379,37 @@
         </p>
       </main>
       <footer>
-        <p>Goodreads MCP · public npm statistics</p>
-        <p>Data provided by the npm registry</p>
+        <p class="footer-line">
+          <svg
+            width="40"
+            height="24"
+            viewBox="-30 -14 60 30"
+            aria-hidden="true"
+          >
+            <g transform="translate(0 0) rotate(-8) scale(1)">
+              <path
+                d="M0 7C-8 -3 -18 -7 -28 -3L-26 5C-17 0 -8 2 0 11C8 2 17 0 26 5L28 -3C18 -7 8 -3 0 7Z"
+                fill="#A2432F"
+              />
+              <path
+                d="M0 4C-8 -6 -18 -10 -26 -6L-24 0C-16 -4 -8 -1 0 8C8 -1 16 -4 24 0L26 -6C18 -10 8 -6 0 4Z"
+                fill="#F3EDDF"
+              />
+              <path
+                d="M-5 1C-11 -4 -17 -5 -21 -3M5 1C11 -4 17 -5 21 -3"
+                stroke="#D6CBB2"
+                fill="none"
+                stroke-width="1"
+              />
+            </g>
+          </svg>
+          For people with too many books and not enough memory.
+        </p>
+        <p>
+          <a href="https://github.com/simhskal/goodreads-mcp">GitHub</a> ·
+          <a href="/analytics/">Analytics</a> ·
+          <a href="/health">Status</a>
+        </p>
       </footer>
     </div>
     <script>
