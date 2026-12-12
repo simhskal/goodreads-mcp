@@ -91,9 +91,9 @@
           Goodreads MCP
         </a>
         <nav aria-label="Primary navigation">
-          <a href="#demo">Try it</a>
           <a href="#studio">Widget</a>
           <a href="#why">Why</a>
+          <a href="#demo">Try it</a>
           <a href="/analytics/">Analytics</a>
           <a class="nav-cta" href="#setup">Get started</a>
         </nav>
@@ -210,69 +210,6 @@
               <img src="/art/tunnel-frame.svg" alt="" />
             </div>
             <div class="grain" aria-hidden="true"></div>
-          </div>
-        </section>
-
-        <section class="section" id="demo">
-          <div class="section-heading">
-            <h2>Ask something you actually want to know.</h2>
-            <p>
-              These run against the shelf you just loaded, using the same facts
-              the MCP tools return. Nothing is invented for effect.
-            </p>
-          </div>
-
-          <div class="workbench">
-            <aside class="preview-card" aria-live="polite">
-              <div class="preview-head">
-                <span class="eyebrow" id="preview-shelf-label"
-                  >A sample library</span
-                >
-                <span class="preview-source" id="preview-source">demo</span>
-              </div>
-              <div id="preview-body">
-                <p class="preview-placeholder">
-                  Pick a demo shelf or paste your profile to see real books.
-                </p>
-              </div>
-              <div class="preview-stats" id="preview-stats" hidden></div>
-              <p class="preview-note" id="preview-note" hidden></p>
-            </aside>
-
-            <div class="simulator">
-              <div class="prompt-list" id="prompt-buttons">
-                <button type="button" class="prompt" data-prompt="next">
-                  <span>What should I read next?</span>
-                  <small>search_library · get_reading_list</small>
-                </button>
-                <button type="button" class="prompt" data-prompt="brief">
-                  <span>Make my reading brief.</span>
-                  <small>reading_brief · reading_stats</small>
-                </button>
-                <button type="button" class="prompt" data-prompt="five">
-                  <span>What do my five-star books have in common?</span>
-                  <small>search_library</small>
-                </button>
-                <button type="button" class="prompt" data-prompt="authors">
-                  <span>Which authors do I return to most?</span>
-                  <small>reading_stats</small>
-                </button>
-              </div>
-
-              <div class="answer-card">
-                <div class="trace" id="prompt-trace">
-                  <span class="trace-line">Waiting for a library…</span>
-                </div>
-                <div class="answer" id="prompt-answer">
-                  <p class="preview-placeholder">
-                    Load a demo or your profile, then choose a question.
-                  </p>
-                </div>
-                <p class="answer-label" id="answer-label" hidden>
-                  Sample output · computed from the loaded shelf
-                </p>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -1014,6 +951,69 @@
               hosted server encrypts the optional RSS key before storing
               it.</span
             >
+          </div>
+        </section>
+
+        <section class="section" id="demo">
+          <div class="section-heading">
+            <h2>Ask something you actually want to know.</h2>
+            <p>
+              These run against the shelf you just loaded, using the same facts
+              the MCP tools return. Nothing is invented for effect.
+            </p>
+          </div>
+
+          <div class="workbench">
+            <aside class="preview-card" aria-live="polite">
+              <div class="preview-head">
+                <span class="eyebrow" id="preview-shelf-label"
+                  >A sample library</span
+                >
+                <span class="preview-source" id="preview-source">demo</span>
+              </div>
+              <div id="preview-body">
+                <p class="preview-placeholder">
+                  Pick a demo shelf or paste your profile to see real books.
+                </p>
+              </div>
+              <div class="preview-stats" id="preview-stats" hidden></div>
+              <p class="preview-note" id="preview-note" hidden></p>
+            </aside>
+
+            <div class="simulator">
+              <div class="prompt-list" id="prompt-buttons">
+                <button type="button" class="prompt" data-prompt="next">
+                  <span>What should I read next?</span>
+                  <small>search_library · get_reading_list</small>
+                </button>
+                <button type="button" class="prompt" data-prompt="brief">
+                  <span>Make my reading brief.</span>
+                  <small>reading_brief · reading_stats</small>
+                </button>
+                <button type="button" class="prompt" data-prompt="five">
+                  <span>What do my five-star books have in common?</span>
+                  <small>search_library</small>
+                </button>
+                <button type="button" class="prompt" data-prompt="authors">
+                  <span>Which authors do I return to most?</span>
+                  <small>reading_stats</small>
+                </button>
+              </div>
+
+              <div class="answer-card">
+                <div class="trace" id="prompt-trace">
+                  <span class="trace-line">Waiting for a library…</span>
+                </div>
+                <div class="answer" id="prompt-answer">
+                  <p class="preview-placeholder">
+                    Load a demo or your profile, then choose a question.
+                  </p>
+                </div>
+                <p class="answer-label" id="answer-label" hidden>
+                  Sample output · computed from the loaded shelf
+                </p>
+              </div>
+            </div>
           </div>
         </section>
       </main>
