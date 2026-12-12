@@ -21,6 +21,9 @@ export const config = {
     "/api/connect",
     "/api/auth",
     "/api/auth/:path*",
+    "/api/v1/:path*",
+    "/widget",
+    "/api/widget",
   ],
 };
 

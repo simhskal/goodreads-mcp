@@ -36,7 +36,7 @@ describe("deployment security headers", () => {
       "script-src 'self' 'unsafe-inline'",
     );
     expect(headers["Content-Security-Policy"]).toContain(
-      "style-src 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline'",
     );
     expect(headers["Content-Security-Policy"]).toContain("connect-src 'self'");
     expect(headers["X-Content-Type-Options"]).toBe("nosniff");
@@ -53,7 +53,7 @@ describe("deployment security headers", () => {
     }
   });
 
-  it("keeps wildcard CORS on authorization-server metadata only", () => {
+  it("keeps wildcard CORS on public read surfaces only", () => {
     const wildcardSources = vercelConfig.headers
       .filter((entry) =>
         entry.headers.some(
@@ -65,6 +65,7 @@ describe("deployment security headers", () => {
       .map((entry) => entry.source);
 
     expect(wildcardSources).toEqual([
+      "/api/v1/(.*)",
       "/.well-known/oauth-authorization-server",
       "/.well-known/oauth-authorization-server/(.*)",
       "/api/oauth-authorization-server",
