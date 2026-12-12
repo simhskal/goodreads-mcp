@@ -153,6 +153,51 @@ describe("Better Auth pg adapter", () => {
     const oauthQuery = pageQuery(signIn);
     expect(oauthQuery, signIn.href).toContain("sig=");
 
+    // Production shape: the public path with the rewrite suffix appended.
+    // A navigation that Better Auth answers with JSON still gets a 302, and
+    // the suffix stays out of the signed sign-in query.
+    const route = await import("../../../api/auth/[...all].js");
+    const publicAuthorize = `https://books.example.com/api/auth/oauth2/authorize?${new URLSearchParams(
+      {
+        response_type: "code",
+        client_id: client.client_id!,
+        redirect_uri: redirectUri,
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        state: "state-2",
+        scope: "openid profile offline_access library:read",
+        resource,
+        authPath: "oauth2/authorize",
+      },
+    )}`;
+    const navigated = await route.GET(
+      new Request(publicAuthorize, {
+        headers: { accept: "application/json", cookie: jar.header() },
+        redirect: "manual",
+      }),
+    );
+    expect(navigated.status, await navigated.clone().text()).toBe(302);
+    const navigatedTo = new URL(
+      navigated.headers.get("location") ?? "",
+      "https://books.example.com",
+    );
+    expect(navigatedTo.pathname).toBe("/sign-in");
+    expect(navigatedTo.search).not.toContain("authPath");
+    const fetched = await route.GET(
+      new Request(publicAuthorize, {
+        headers: {
+          accept: "application/json",
+          "sec-fetch-mode": "cors",
+          cookie: jar.header(),
+        },
+      }),
+    );
+    expect(fetched.status).toBe(200);
+    expect(await fetched.json()).toMatchObject({
+      redirect: true,
+      url: expect.stringContaining("/sign-in?"),
+    });
+
     const anonymous = await callAuth(auth, jar, "/api/auth/sign-in/anonymous", {
       method: "POST",
       headers: { "content-type": "application/json" },
