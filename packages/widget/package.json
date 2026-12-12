@@ -1,6 +1,6 @@
 {
   "name": "@organized-chaos/goodreads-widget",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": false,
   "description": "Embeddable Goodreads bookshelf web component, React wrapper, and typed client",
   "type": "module",
