@@ -23,7 +23,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="/styles.css" />
-    <title>npm analytics — Goodreads MCP</title>
+    <title>By the numbers — Goodreads MCP</title>
     <style>
       main {
         padding: 64px 0 54px;
@@ -278,7 +278,7 @@
         </nav>
       </header>
       <main>
-        <h1>Goodreads MCP, in numbers.</h1>
+        <h1>By the numbers.</h1>
         <p class="intro">
           A small, transparent look at npm downloads for the Goodreads MCP
           package. These are package downloads, not a count of people or active
@@ -535,7 +535,7 @@
         try {
           const [historyResponse, packageResponse] = await Promise.all([
             fetch(historyUrl),
-            fetch(`https://registry.npmjs.org/${encodedName}/latest`),
+            fetch(`https://registry.npmjs.org/${encodedName}`),
           ]);
           if (!historyResponse.ok || !packageResponse.ok)
             throw new Error("npm data is temporarily unavailable");
@@ -554,14 +554,17 @@
             numberFormat.format(last30);
           document.querySelector("#weekly").textContent =
             numberFormat.format(last7);
-          document.querySelector("#version").textContent =
-            packageInfo.version ?? "—";
-          if (packageInfo.version)
+          // The full package record carries each version's publish time;
+          // the /latest record does not.
+          const version = packageInfo["dist-tags"]?.latest;
+          document.querySelector("#version").textContent = version ?? "—";
+          if (version)
             document
               .querySelector("#version")
-              .setAttribute("aria-label", `Version ${packageInfo.version}`);
-          const publishedDate = packageInfo.time
-            ? new Date(packageInfo.time).toLocaleDateString(undefined, {
+              .setAttribute("aria-label", `Version ${version}`);
+          const publishedAt = version ? packageInfo.time?.[version] : null;
+          const publishedDate = publishedAt
+            ? new Date(publishedAt).toLocaleDateString(undefined, {
                 year: "numeric",
                 month: "short",
                 day: "numeric",
