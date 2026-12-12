@@ -708,6 +708,7 @@ h1 {
 
 .studio-stage {
   position: relative;
+  min-height: 340px;
   overflow: hidden;
   padding: 52px 26px 26px;
   border: 1px solid var(--line);
@@ -745,7 +746,7 @@ h1 {
   bottom: 12px;
   left: 12px;
   z-index: 1;
-  max-height: calc(100% - 24px);
+  max-height: calc(100% - 56px);
   overflow: auto;
   padding: 12px;
   border-radius: 8px;
@@ -786,6 +787,41 @@ h1 {
 
 .code-slip .config-block {
   border: 0;
+}
+
+.agent-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #2c3550;
+}
+
+.agent-row p {
+  margin: 0;
+  color: #c9cfdd;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.agent-copy {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--oak);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.agent-copy:hover {
+  background: #eab95a;
 }
 
 .studio-stage[data-backdrop="dark"] {
