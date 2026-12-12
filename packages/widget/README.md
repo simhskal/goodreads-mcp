@@ -12,7 +12,7 @@ no runtime dependencies, no Goodreads password.
 ></script>
 
 <goodreads-shelf
-  user="12345678"
+  widget="w_..."
   shelf="currently-reading"
   layout="shelf"
   theme="editorial"
@@ -20,17 +20,12 @@ no runtime dependencies, no Goodreads password.
 ></goodreads-shelf>
 ```
 
-A public shelf needs only the numeric Goodreads user id. Private shelves, full
-CSV history, and reading stats need a widget id from the hosted connect flow:
-
-```html
-<goodreads-shelf
-  widget="w_..."
-  shelf="read"
-  layout="grid"
-  show-stats
-></goodreads-shelf>
-```
+Goodreads serves shelf feeds only with the owner's private RSS key, so shelves
+load through a widget id. Connect once at
+[goodreads-mcp-chi.vercel.app/connect](https://goodreads-mcp-chi.vercel.app/connect)
+and turn on the website widget to get one. The key stays encrypted on the
+server and never reaches the page. To preview a layout before connecting, point
+`demo` at a JSON file with a `books` array.
 
 ## React
 
@@ -42,9 +37,7 @@ pnpm add @organized-chaos/goodreads-widget
 import { GoodreadsShelf } from "@organized-chaos/goodreads-widget/react";
 
 export function Reading() {
-  return (
-    <GoodreadsShelf user="12345678" shelf="read" layout="grid" showStats />
-  );
+  return <GoodreadsShelf widget="w_..." shelf="read" layout="grid" showStats />;
 }
 ```
 
@@ -54,7 +47,7 @@ export function Reading() {
 import { fetchBookshelf } from "@organized-chaos/goodreads-widget/client";
 
 const shelf = await fetchBookshelf({
-  user: "12345678",
+  widget: "w_...",
   shelf: "read",
   limit: 20,
 });
@@ -64,8 +57,8 @@ const shelf = await fetchBookshelf({
 
 | Attribute    | Values                                        | Default             |
 | ------------ | --------------------------------------------- | ------------------- |
-| `user`       | Numeric Goodreads user id                     | —                   |
 | `widget`     | Widget id from the connect flow               | —                   |
+| `demo`       | URL of a JSON file with a `books` array       | —                   |
 | `shelf`      | Any shelf slug                                | `currently-reading` |
 | `limit`      | 1–100                                         | `12`                |
 | `layout`     | `shelf`, `grid`, `strip`, `currently-reading` | `shelf`             |

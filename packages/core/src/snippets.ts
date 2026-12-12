@@ -2,7 +2,6 @@ export const DEFAULT_HOSTED_URL = "https://goodreads-mcp-chi.vercel.app";
 
 export interface WidgetSnippetInput {
   baseUrl: string;
-  user?: string;
   widgetId?: string;
   shelf?: string;
   layout?: string;
@@ -18,6 +17,8 @@ export interface WidgetSnippets {
   svgMarkdown: string;
   jsonUrl: string;
   studioUrl: string;
+  /** Present when no widget id exists yet: what the reader does to get one. */
+  nextStep?: string;
 }
 
 export interface WidgetSnippetOptions {
@@ -27,7 +28,7 @@ export interface WidgetSnippetOptions {
   limit?: number;
 }
 
-const USER_ID = /^\d{1,20}$/;
+export const WIDGET_PLACEHOLDER = "YOUR_WIDGET_ID";
 const WIDGET_ID = /^w_[A-Za-z0-9_-]{20,64}$/;
 const SHELF = /^[A-Za-z0-9_-]{1,64}$/;
 const LAYOUTS = new Set(["shelf", "grid", "strip", "currently-reading"]);
@@ -51,12 +52,10 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
     input.widgetId && WIDGET_ID.test(input.widgetId)
       ? input.widgetId
       : undefined;
-  const userId =
-    input.user && USER_ID.test(input.user) ? input.user : undefined;
-
-  const identity = widgetId
-    ? `widget="${widgetId}"`
-    : `user="${userId ?? "YOUR_ID"}"`;
+  // Goodreads serves shelf RSS only with the owner's feed key, so every embed
+  // goes through a widget id; the key stays encrypted on the hosted server.
+  const id = widgetId ?? WIDGET_PLACEHOLDER;
+  const identity = `widget="${id}"`;
   const flags = [
     input.showStats ? "show-stats" : "",
     input.hideBadge ? "hide-badge" : "",
@@ -78,7 +77,7 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
 <goodreads-shelf ${attributes}></goodreads-shelf>`;
 
   const reactProps = [
-    widgetId ? `widget="${widgetId}"` : `user="${userId ?? "YOUR_ID"}"`,
+    identity,
     `shelf="${shelf}"`,
     `layout="${layout}"`,
     `theme="${theme}"`,
@@ -93,26 +92,24 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
 <GoodreadsShelf ${reactProps} />`;
 
   const cardTheme = CARD_THEMES.has(theme) ? theme : "editorial";
-  const cardIdentity = widgetId
-    ? `widget=${widgetId}`
-    : `user=${userId ?? "YOUR_ID"}`;
-  const svgMarkdown = `[![Reading shelf](${baseUrl}/api/v1/card.svg?${cardIdentity}&shelf=${shelf}&theme=${cardTheme})](${baseUrl})`;
+  const svgMarkdown = `[![Reading shelf](${baseUrl}/api/v1/card.svg?widget=${id}&shelf=${shelf}&theme=${cardTheme})](${baseUrl})`;
 
-  const params = new URLSearchParams();
-  if (widgetId) params.set("widget", widgetId);
-  else if (userId) params.set("user", userId);
-  params.set("shelf", shelf);
-  params.set("limit", String(limit));
-  const jsonUrl = `${baseUrl}/api/v1/widget/${
-    widgetId ? encodeURIComponent(widgetId) : "public"
-  }?${params.toString()}`;
+  const params = new URLSearchParams({ shelf, limit: String(limit) });
+  const jsonUrl = `${baseUrl}/api/v1/widget/${encodeURIComponent(id)}?${params.toString()}`;
 
   return {
     html,
     react,
     svgMarkdown,
     jsonUrl,
-    studioUrl: `${baseUrl}/?${widgetId ? `widget=${widgetId}` : `user=${userId ?? ""}`}#studio`,
+    studioUrl: widgetId
+      ? `${baseUrl}/?widget=${widgetId}#studio`
+      : `${baseUrl}/#studio`,
+    ...(widgetId
+      ? {}
+      : {
+          nextStep: `Goodreads only shares shelves with your private feed key, so embeds need a widget id. Connect at ${baseUrl}/connect, turn on the website widget, and replace ${WIDGET_PLACEHOLDER} with the id it shows.`,
+        }),
   };
 }
 

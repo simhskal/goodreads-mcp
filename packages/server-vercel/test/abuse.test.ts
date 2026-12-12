@@ -37,7 +37,7 @@ describe("abuse limits", () => {
       "connect-write-ip",
       "connect-write-credential",
     ]);
-    expect(names("/api/v1/widget/public", "GET")).toEqual([
+    expect(names("/api/v1/widget/w_abcdefghijklmnopqrstuvwx", "GET")).toEqual([
       "widget-ip",
       "widget-credential",
     ]);

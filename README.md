@@ -99,18 +99,23 @@ for `get_widget_snippet`.
   type="module"
   src="https://goodreads-mcp-chi.vercel.app/sdk/v1/goodreads-shelf.js"
 ></script>
-<goodreads-shelf user="12345678" shelf="currently-reading"></goodreads-shelf>
+<goodreads-shelf
+  widget="YOUR_WIDGET_ID"
+  shelf="currently-reading"
+></goodreads-shelf>
 ```
 
 For a README, use the SVG card:
 
 ```markdown
-![Currently reading](https://goodreads-mcp-chi.vercel.app/api/v1/card.svg?user=12345678&shelf=currently-reading&theme=editorial)
+![Currently reading](https://goodreads-mcp-chi.vercel.app/api/v1/card.svg?widget=YOUR_WIDGET_ID&shelf=currently-reading&theme=editorial)
 ```
 
-A public shelf needs only the numeric Goodreads user id. Private shelves,
-imported CSV history, and reading stats need a widget id (`w_...`), which the
-hosted connect page creates. A widget id never exposes the RSS key. React
+Goodreads serves shelf feeds only with the owner's private RSS key, so every
+embed uses a widget id (`w_...`). Connect once at
+[`/connect`](https://goodreads-mcp-chi.vercel.app/connect) and turn on the
+website widget to get one. The key stays encrypted on the server; a widget id
+never exposes it, and you can revoke or rotate the id at any time. React
 components, the typed client, and every attribute are documented in
 [`packages/widget`](packages/widget/README.md).
 

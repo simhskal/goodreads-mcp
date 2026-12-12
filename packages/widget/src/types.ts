@@ -38,7 +38,6 @@ export interface BookshelfPayload {
 }
 
 export interface FetchBookshelfOptions {
-  user?: string;
   widget?: string;
   demo?: string;
   shelf?: string;

@@ -150,7 +150,9 @@ function connectPage(query: string, error?: string, status = 200): Response {
     <section id="done" class="card" hidden>
       <p class="ok">Saved. Your library is connected.</p>
       <h2>Your widget</h2>
-      <p class="note">Paste this where the shelf should appear.</p>
+      <p class="note">Your widget id is <code id="done-id"></code>.
+      <a id="done-studio" href="/#studio">Preview it on your own shelf</a>, or paste
+      this where the shelf should appear.</p>
       <pre id="done-snippet"></pre>
       <div class="snippet-actions">
         <button type="button" class="secondary" id="done-copy">Copy snippet</button>
@@ -185,6 +187,8 @@ function connectPage(query: string, error?: string, status = 200): Response {
         if(!response.ok)throw new Error(result.error||'Could not save your library.');
         if(result.widgetId&&result.snippets){
           form.hidden=true;done.hidden=false;snippet.textContent=result.snippets.html;
+          document.querySelector('#done-id').textContent=result.widgetId;
+          document.querySelector('#done-studio').href=result.snippets.studioUrl;
           message.textContent='';
         } else {
           await continueAuth();

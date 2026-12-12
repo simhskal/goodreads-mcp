@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { widgetSnippets } from "../src/snippets.js";
 
 describe("widget snippets", () => {
-  it("builds user-based embeds", () => {
+  it("builds full embeds for a widget id", () => {
     const snippets = widgetSnippets({
       baseUrl: "https://example.com/",
-      user: "12345",
+      widgetId: "w_abcdefghijklmnopqrstuvwx",
       shelf: "read",
       layout: "grid",
       theme: "dark",
@@ -16,12 +16,11 @@ describe("widget snippets", () => {
       'src="https://example.com/sdk/v1/goodreads-shelf.js"',
     );
     expect(snippets.html).toContain(
-      '<goodreads-shelf user="12345" shelf="read" layout="grid" theme="dark" limit="6" show-stats></goodreads-shelf>',
+      '<goodreads-shelf widget="w_abcdefghijklmnopqrstuvwx" shelf="read" layout="grid" theme="dark" limit="6" show-stats></goodreads-shelf>',
     );
     expect(snippets.react).toContain("<GoodreadsShelf");
     expect(snippets.react).toContain("showStats");
-    expect(snippets.svgMarkdown).toContain("/api/v1/card.svg?user=12345");
-    expect(snippets.jsonUrl).toContain("/api/v1/widget/public?user=12345");
+    expect(snippets.nextStep).toBeUndefined();
   });
 
   it("builds widget-based embeds without exposing an account", () => {
@@ -45,7 +44,6 @@ describe("widget snippets", () => {
   it("falls back to safe defaults for unknown options", () => {
     const snippets = widgetSnippets({
       baseUrl: "https://example.com",
-      user: "1",
       shelf: "read; drop table",
       layout: "hologram",
       theme: "neon",
@@ -57,11 +55,22 @@ describe("widget snippets", () => {
     expect(snippets.html).toContain('limit="100"');
   });
 
-  it("uses a clear placeholder when no identity exists", () => {
+  it("uses a placeholder and a next step when no widget id exists", () => {
     const snippets = widgetSnippets({ baseUrl: "https://example.com" });
-    expect(snippets.html).toContain('user="YOUR_ID"');
-    expect(snippets.svgMarkdown ?? snippets.svgMarkdown).toContain(
-      "user=YOUR_ID",
-    );
+    expect(snippets.html).toContain('widget="YOUR_WIDGET_ID"');
+    expect(snippets.svgMarkdown).toContain("card.svg?widget=YOUR_WIDGET_ID");
+    expect(snippets.jsonUrl).toContain("/api/v1/widget/YOUR_WIDGET_ID?");
+    expect(snippets.nextStep).toContain("https://example.com/connect");
+    for (const text of Object.values(snippets)) {
+      expect(text).not.toMatch(/user=|widget\/public/);
+    }
+  });
+
+  it("ignores a malformed widget id", () => {
+    const snippets = widgetSnippets({
+      baseUrl: "https://example.com",
+      widgetId: "w_<script>",
+    });
+    expect(snippets.html).toContain('widget="YOUR_WIDGET_ID"');
   });
 });

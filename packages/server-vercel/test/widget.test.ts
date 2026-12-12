@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildPayload,
   buildPreview,
-  isGoodreadsUserId,
   isShelfAllowed,
   isWidgetId,
   parseWidgetQuery,
@@ -53,8 +52,6 @@ describe("widget query parsing", () => {
   });
 
   it("validates ids and years", () => {
-    expect(isGoodreadsUserId("12345")).toBe(true);
-    expect(isGoodreadsUserId("12x45")).toBe(false);
     expect(isWidgetId("w_abcdefghijklmnopqrstuvwx")).toBe(true);
     expect(isWidgetId("abcdefghijklmnopqrstuvwx")).toBe(false);
     expect(parseYear("2026")).toBe(2026);

@@ -113,15 +113,10 @@ export class GoodreadsRssLibraryService {
   }
 
   async getWidgetSnippet(input: WidgetSnippetOptions = {}) {
-    const userId = this.#userId;
-    if (!userId) {
-      throw new Error(
-        "A widget needs a Goodreads user id or a hosted widget id. Set GOODREADS_USER_ID, or connect the hosted server and ask again.",
-      );
-    }
+    // Embeds are served by the hosted widget API, which needs a widget id from
+    // /connect. The snippets carry a placeholder and a nextStep explaining it.
     return widgetSnippets({
       baseUrl: this.#hostedBaseUrl,
-      user: userId,
       shelf: input.shelf ?? "currently-reading",
       ...(input.layout ? { layout: input.layout } : {}),
       ...(input.theme ? { theme: input.theme } : {}),

@@ -17,7 +17,7 @@ const controls = {
   badge: document.getElementById("studio-badge"),
 };
 
-const live = { user: null, source: "demo", demoKey: "systems" };
+const live = { widget: null, source: "demo", demoKey: "systems" };
 let codeTab = "html";
 
 const config = {
@@ -57,7 +57,7 @@ document.querySelectorAll("[data-backdrop]").forEach((button) => {
 
 window.addEventListener("librarychange", (event) => {
   const detail = event.detail ?? {};
-  live.user = detail.user ?? null;
+  live.widget = detail.widget ?? null;
   live.source = detail.source ?? "demo";
   live.demoKey = detail.demoKey ?? "systems";
   apply();
@@ -82,17 +82,17 @@ function apply() {
   widget.toggleAttribute("show-stats", config.stats);
   widget.toggleAttribute("hide-badge", config.badge);
 
-  if (live.user) {
-    widget.setAttribute("user", live.user);
+  if (live.widget) {
+    widget.setAttribute("widget", live.widget);
     widget.removeAttribute("demo");
   } else {
-    widget.removeAttribute("user");
+    widget.removeAttribute("widget");
     widget.setAttribute("demo", `/demo/${live.demoKey}.json`);
   }
 
-  note.innerHTML = live.user
-    ? 'Showing your public library. <a href="#setup">Connect once</a> for private shelves, full CSV history, and stats.'
-    : 'Public shelves work without an account. <a href="#setup">Connect once</a> for private shelves, full CSV history, and stats.';
+  note.innerHTML = live.widget
+    ? "Showing the shelves your widget shares."
+    : 'Showing a sample shelf. <a href="/connect">Connect once</a> to get a widget id for your own shelves.';
 
   renderCode();
   persist();
@@ -100,11 +100,15 @@ function apply() {
 }
 
 function identity() {
-  if (live.user) {
-    return { attribute: `user="${live.user}"`, user: live.user, demo: false };
+  if (live.widget) {
+    return {
+      attribute: `widget="${live.widget}"`,
+      widget: live.widget,
+      demo: false,
+    };
   }
   const demo = `/demo/${live.demoKey}.json`;
-  return { attribute: `demo="${HOST}${demo}"`, user: null, demo: true };
+  return { attribute: `demo="${HOST}${demo}"`, widget: null, demo: true };
 }
 
 function attributes() {
@@ -126,7 +130,7 @@ function renderCode() {
 
 function snippets() {
   const id = identity();
-  const user = id.user ?? "YOUR_ID";
+  const widgetId = id.widget ?? "YOUR_WIDGET_ID";
   const cardTheme = CARD_THEMES.has(config.theme) ? config.theme : "editorial";
   const label = config.shelf === "read" ? "Recently read" : "Currently reading";
 
@@ -136,8 +140,8 @@ function snippets() {
     react: `import { GoodreadsShelf } from "@organized-chaos/goodreads-widget/react";
 
 <GoodreadsShelf ${id.attribute} shelf="${config.shelf}" layout="${config.layout}" theme="${config.theme}" limit={${config.limit}}${config.stats ? " showStats" : ""}${config.badge ? " hideBadge" : ""} />`,
-    readme: `[![${label}](${HOST}/api/v1/card.svg?user=${user}&shelf=${config.shelf}&theme=${cardTheme})](${HOST})`,
-    json: `${HOST}/api/v1/widget/public?user=${user}&shelf=${config.shelf}&limit=${config.limit}`,
+    readme: `[![${label}](${HOST}/api/v1/card.svg?widget=${widgetId}&shelf=${config.shelf}&theme=${cardTheme})](${HOST})`,
+    json: `${HOST}/api/v1/widget/${widgetId}?shelf=${config.shelf}&limit=${config.limit}`,
   };
 }
 
@@ -188,14 +192,14 @@ function persist() {
 
 function readDeepLink() {
   const params = new URLSearchParams(location.search);
-  const user = params.get("user");
-  if (user && /^\d{1,20}$/.test(user)) live.user = user;
+  const linked = params.get("widget");
+  if (linked && /^w_[A-Za-z0-9_-]{20,64}$/.test(linked)) live.widget = linked;
   Object.assign(config, validate(Object.fromEntries(params)));
 }
 
 function syncUrl() {
   const params = new URLSearchParams();
-  if (live.user) params.set("user", live.user);
+  if (live.widget) params.set("widget", live.widget);
   params.set("shelf", config.shelf);
   params.set("layout", config.layout);
   params.set("theme", config.theme);

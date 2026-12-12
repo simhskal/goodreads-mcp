@@ -2,11 +2,9 @@ import {
   CARD_THEMES,
   getDatabase,
   guardAbuse,
-  isGoodreadsUserId,
   isShelfAllowed,
   isWidgetId,
   LibraryRepository,
-  publicShelfBooks,
   renderCardSvg,
   WidgetRequestError,
   widgetShelfBooks,
@@ -46,33 +44,24 @@ export async function GET(request: Request): Promise<Response> {
       return card("That shelf name is not valid.");
     }
 
-    const userId = (url.searchParams.get("user") ?? "").trim();
     const widgetId = (url.searchParams.get("widget") ?? "").trim();
-    if (!userId && !widgetId) {
-      return card("Add ?user=<goodreads id> to this card.");
+    if (!widgetId) {
+      return card("Add ?widget=<your widget id> from goodreads-mcp /connect.");
     }
+    if (!isWidgetId(widgetId)) return card("That widget id is not valid.");
 
     const repository = new LibraryRepository(getDatabase());
-    let books: StoredBook[];
-    if (widgetId) {
-      if (!isWidgetId(widgetId)) return card("That widget id is not valid.");
-      const config = await repository.enabledWidgetWithProfile(widgetId);
-      if (!config) return card("This widget is not shared.");
-      if (!isShelfAllowed(config, shelf)) {
-        return card("That shelf is not shared.");
-      }
-      books = await widgetShelfBooks(
-        repository,
-        config.authUserId,
-        shelf,
-        limit,
-      );
-    } else {
-      if (!isGoodreadsUserId(userId)) {
-        return card("Use a numeric Goodreads user id.");
-      }
-      books = await publicShelfBooks(repository, userId, shelf, limit);
+    const config = await repository.enabledWidgetWithProfile(widgetId);
+    if (!config) return card("This widget is not shared.");
+    if (!isShelfAllowed(config, shelf)) {
+      return card("That shelf is not shared.");
     }
+    const books: StoredBook[] = await widgetShelfBooks(
+      repository,
+      config.authUserId,
+      shelf,
+      limit,
+    );
 
     return cardResponse(
       renderCardSvg({

@@ -43,7 +43,7 @@ describe("RSS shelf names", () => {
 });
 
 describe("GoodreadsRssLibraryService", () => {
-  it("builds a widget snippet for the configured user", async () => {
+  it("builds widget snippets with a placeholder id and a next step", async () => {
     const service = new GoodreadsRssLibraryService({
       userId: "12345",
       hostedBaseUrl: "https://example.com",
@@ -52,20 +52,23 @@ describe("GoodreadsRssLibraryService", () => {
       shelf: "read",
       theme: "dark",
     });
-    expect(snippets.html).toContain('user="12345"');
+    expect(snippets.html).toContain('widget="YOUR_WIDGET_ID"');
+    expect(snippets.html).not.toContain("12345");
+    expect(snippets.nextStep).toContain("https://example.com/connect");
     expect(snippets.html).toContain('shelf="read"');
     expect(snippets.html).toContain('theme="dark"');
     expect(snippets.html).toContain(
       "https://example.com/sdk/v1/goodreads-shelf.js",
     );
-    expect(snippets.svgMarkdown).toContain("/api/v1/card.svg?user=12345");
+    expect(snippets.svgMarkdown).toContain(
+      "/api/v1/card.svg?widget=YOUR_WIDGET_ID",
+    );
   });
 
-  it("refuses a widget without a Goodreads user id", async () => {
+  it("builds widget snippets from a CSV-only library", async () => {
     const service = new GoodreadsRssLibraryService({ books: imported });
-    await expect(service.getWidgetSnippet({})).rejects.toThrow(
-      /Goodreads user id/,
-    );
+    const snippets = await service.getWidgetSnippet({});
+    expect(snippets.nextStep).toContain("/connect");
   });
 
   it("returns a not-found result without calling Open Library", async () => {

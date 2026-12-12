@@ -5,7 +5,6 @@ import {
   type Book,
 } from "@organized-chaos/goodreads-mcp-core";
 import { LibraryRepository } from "./repository.js";
-import { fetchShelf } from "./rss.js";
 import { StoredLibraryService } from "./library-service.js";
 import type { StoredBook, WidgetConfig } from "./types.js";
 
@@ -28,7 +27,6 @@ export type WidgetLayout = (typeof WIDGET_LAYOUTS)[number];
 export const WIDGET_LIMIT_MAX = 100;
 export const WIDGET_CACHE_SECONDS = 900;
 
-const GOODREADS_USER_ID = /^\d{1,20}$/;
 const WIDGET_ID = /^w_[A-Za-z0-9_-]{20,64}$/;
 const SHELF = /^[A-Za-z0-9_-]{1,64}$/;
 const YEAR = /^\d{4}$/;
@@ -84,10 +82,6 @@ export class WidgetRequestError extends Error {
   ) {
     super(message);
   }
-}
-
-export function isGoodreadsUserId(value: string): boolean {
-  return GOODREADS_USER_ID.test(value);
 }
 
 export function isWidgetId(value: string): boolean {
@@ -161,24 +155,6 @@ export function toPublicBook(
   assign(out, "yearPublished", book.yearPublished);
   if (options.showReviews) assign(out, "review", book.review);
   return out;
-}
-
-export async function publicShelfBooks(
-  repository: LibraryRepository,
-  goodreadsUserId: string,
-  shelf: string,
-  limit: number,
-): Promise<StoredBook[]> {
-  // The public path shares the RSS cache, under a namespace that carries no
-  // account identifier and no RSS key.
-  const books = await fetchShelf(
-    repository,
-    "public",
-    goodreadsUserId,
-    undefined,
-    shelf,
-  );
-  return books.slice(0, limit);
 }
 
 export async function widgetShelfBooks(

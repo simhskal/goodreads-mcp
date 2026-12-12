@@ -57,27 +57,26 @@
             <p class="eyebrow">Your library, as a live surface</p>
             <h1>You’ve read more than you remember.</h1>
             <p class="lede">
-              Paste a Goodreads profile and this page becomes yours: what you’re
+              Connect Goodreads once and this page becomes yours: what you’re
               reading, what you loved, and what your answers sound like. Then
               put a live shelf on your own site.
             </p>
 
             <form class="try-form" id="try-form" novalidate>
-              <label class="sr-only" for="goodreads-url"
-                >Goodreads profile URL</label
-              >
+              <label class="sr-only" for="widget-id">Your widget id</label>
               <input
-                id="goodreads-url"
+                id="widget-id"
                 type="text"
-                inputmode="url"
-                autocomplete="url"
-                placeholder="https://www.goodreads.com/user/show/12345678"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Widget id, e.g. w_k9x3m2…"
               />
-              <button class="button" type="submit">Preview my shelf</button>
+              <button class="button" type="submit">Load my shelf</button>
             </form>
             <p class="form-note" id="form-note" aria-live="polite">
-              Public shelves load here. Connect once for private shelves and
-              full history.
+              Goodreads only shares shelves with your private feed key.
+              <a href="/connect">Connect once</a>; the key stays encrypted on
+              our server, and you get a widget id to paste here.
             </p>
 
             <div class="demo-row">
@@ -206,7 +205,7 @@
             <h2>Make it yours. Then take the code.</h2>
             <p>
               This is the real widget. Change the shelf, layout, and theme; the
-              snippets follow. Public shelves need no account.
+              snippets follow. Your own shelves need a one-time connect.
             </p>
           </div>
 
@@ -315,9 +314,8 @@
                 <pre><code id="studio-code">Loading…</code></pre>
               </div>
               <p class="studio-note" id="studio-note">
-                Public shelves work without an account.
-                <a href="#setup">Connect once</a> for private shelves, full CSV
-                history, and stats.
+                Showing a sample shelf. <a href="/connect">Connect once</a> to
+                get a widget id for your own shelves.
               </p>
             </div>
           </div>

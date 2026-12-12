@@ -2,27 +2,16 @@ import type { FetchBookshelfOptions, BookshelfPayload } from "./types.js";
 
 export const DEFAULT_BASE_URL = "https://goodreads-mcp-chi.vercel.app";
 
-const USER_ID = /^\d{1,20}$/;
 const WIDGET_ID = /^w_[A-Za-z0-9_-]{20,64}$/;
 
 export function bookshelfUrl(options: FetchBookshelfOptions): string {
   const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
-  const params = new URLSearchParams();
-  const user = options.user?.trim();
   const widget = options.widget?.trim();
-
-  if (widget) {
-    if (!WIDGET_ID.test(widget))
-      throw new Error("That widget id is not valid.");
-    return `${baseUrl}/api/v1/widget/${encodeURIComponent(widget)}${querySuffix(options)}`;
-  }
-  if (!user || !USER_ID.test(user)) {
-    throw new Error("Provide a numeric Goodreads user id or a widget id.");
-  }
-  params.set("user", user);
-  if (options.shelf) params.set("shelf", options.shelf);
-  if (options.limit) params.set("limit", String(options.limit));
-  return `${baseUrl}/api/v1/widget/public?${params.toString()}`;
+  // Goodreads serves shelf RSS only with the owner's feed key, so shelves load
+  // through a widget id created at /connect, never a bare user id.
+  if (!widget) throw new Error("Provide a widget id from /connect.");
+  if (!WIDGET_ID.test(widget)) throw new Error("That widget id is not valid.");
+  return `${baseUrl}/api/v1/widget/${encodeURIComponent(widget)}${querySuffix(options)}`;
 }
 
 /**

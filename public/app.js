@@ -16,7 +16,7 @@ const SPINE_COLORS = [
 const state = {
   name: "",
   source: "",
-  user: null,
+  widget: null,
   demoKey: "systems",
   books: [],
   stats: null,
@@ -44,12 +44,11 @@ function element(tag, className, text) {
   return node;
 }
 
-function parseProfile(value) {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const url = /goodreads\.com\/user\/show\/(\d{1,20})/i.exec(trimmed);
-  if (url) return url[1];
-  return /^\d{4,20}$/.test(trimmed) ? trimmed : null;
+// Goodreads serves shelf RSS only with the owner's private feed key, so a
+// live library loads through a widget id from /connect, not a profile URL.
+function parseWidgetId(value) {
+  const match = /\bw_[A-Za-z0-9_-]{20,64}\b/.exec(value.trim());
+  return match ? match[0] : null;
 }
 
 function spineColor(title) {
@@ -117,7 +116,7 @@ function briefFor(stats) {
 function setState({
   name,
   source,
-  user = null,
+  widget = null,
   demoKey = "systems",
   books,
   stats,
@@ -126,7 +125,7 @@ function setState({
 }) {
   state.name = name;
   state.source = source;
-  state.user = user;
+  state.widget = widget;
   state.demoKey = demoKey;
   state.books = books;
   state.stats = stats ?? statsFor(books);
@@ -137,7 +136,7 @@ function setState({
   window.dispatchEvent(
     new CustomEvent("librarychange", {
       detail: {
-        user: state.user,
+        widget: state.widget,
         source: state.source,
         demoKey: state.demoKey,
       },
@@ -367,47 +366,45 @@ async function loadDemo(key) {
   }
 }
 
-async function loadLive(userId) {
+async function loadLive(widgetId) {
   if (state.busy) return;
   state.busy = true;
   const submit = $("#try-form button");
   submit.disabled = true;
-  setNote("Reading your public shelves…");
+  setNote("Reading your shared shelves…");
   try {
+    // A widget may share only some shelves; each one loads independently.
     const [read, current, toRead] = await Promise.all([
-      preview(userId, "read", 100),
-      preview(userId, "currently-reading", 12).catch(() => null),
-      preview(userId, "to-read", 20).catch(() => null),
+      preview(widgetId, "read", 100).catch(() => null),
+      preview(widgetId, "currently-reading", 12).catch(() => null),
+      preview(widgetId, "to-read", 20).catch(() => null),
     ]);
+    if (!read && !current && !toRead) throw new Error("unavailable");
     const books = [
       ...(current?.books ?? []),
-      ...read.books,
+      ...(read?.books ?? []),
       ...(toRead?.books ?? []),
     ];
     if (!books.length)
-      throw new Error("No public books were found on that profile.");
+      throw new Error("No books were found on the shelves this widget shares.");
     setState({
       name: "Your library",
       source: "live",
-      user: userId,
+      widget: widgetId,
       books,
-      stats: read.stats,
-      brief: read.brief,
+      stats: read?.stats,
+      brief: read?.brief,
       toRead: toRead?.books ?? [],
     });
-    setNote(
-      current
-        ? "Loaded from your public Goodreads shelves."
-        : "Loaded your read shelf. Connect once for private shelves.",
-    );
+    setNote("Loaded the shelves your widget shares.");
     document
       .querySelectorAll(".chip")
       .forEach((chip) => chip.classList.remove("is-active"));
   } catch (error) {
     setNote(
-      error.message === "No public books were found on that profile."
+      error.message === "No books were found on the shelves this widget shares."
         ? error.message
-        : "That profile could not be loaded. It may be private—connect it with Goodreads MCP instead.",
+        : "That widget could not be loaded. Check that it is turned on at /connect and shares at least one shelf.",
       true,
     );
   } finally {
@@ -416,9 +413,9 @@ async function loadLive(userId) {
   }
 }
 
-function preview(userId, shelf, limit) {
+function preview(widgetId, shelf, limit) {
   const params = new URLSearchParams({
-    user: userId,
+    widget: widgetId,
     shelf,
     limit: String(limit),
   });
@@ -438,15 +435,15 @@ function markChip(key) {
 
 $("#try-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const userId = parseProfile($("#goodreads-url").value);
-  if (!userId) {
+  const widgetId = parseWidgetId($("#widget-id").value);
+  if (!widgetId) {
     setNote(
-      "Paste a Goodreads profile URL containing /user/show/ or a numeric id.",
+      "Paste the widget id that starts with w_. Connect at /connect to get one.",
       true,
     );
     return;
   }
-  loadLive(userId);
+  loadLive(widgetId);
 });
 
 document.querySelectorAll(".chip").forEach((chip) => {
@@ -531,3 +528,11 @@ document.querySelectorAll("[data-copy-target]").forEach((button) => {
 });
 
 loadDemo("systems");
+
+const linkedWidget = parseWidgetId(
+  new URLSearchParams(location.search).get("widget") ?? "",
+);
+if (linkedWidget) {
+  $("#widget-id").value = linkedWidget;
+  loadLive(linkedWidget);
+}

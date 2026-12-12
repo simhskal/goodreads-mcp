@@ -7,7 +7,7 @@ describe("React wrapper", () => {
   it("renders the custom element with mapped attributes", () => {
     const html = renderToStaticMarkup(
       createElement(GoodreadsShelf, {
-        user: "12345",
+        widget: "w_abcdefghijklmnopqrstuvwx",
         shelf: "read",
         layout: "grid",
         theme: "dark",
@@ -16,7 +16,7 @@ describe("React wrapper", () => {
       }),
     );
     expect(html).toContain("<goodreads-shelf");
-    expect(html).toContain('user="12345"');
+    expect(html).toContain('widget="w_abcdefghijklmnopqrstuvwx"');
     expect(html).toContain('shelf="read"');
     expect(html).toContain('layout="grid"');
     expect(html).toContain('theme="dark"');
@@ -39,7 +39,7 @@ describe("React wrapper", () => {
   it("refuses to render without an identity", () => {
     expect(() =>
       renderToStaticMarkup(createElement(GoodreadsShelf, {})),
-    ).toThrow(/user, widget, or demo/);
+    ).toThrow(/widget or demo/);
   });
 
   it("supports a local demo shelf", () => {

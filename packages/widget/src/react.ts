@@ -7,7 +7,6 @@ import type { BookshelfLayout, BookshelfTheme } from "./types.js";
 defineGoodreadsShelf();
 
 export interface GoodreadsShelfProps {
-  user?: string;
   widget?: string;
   demo?: string;
   shelf?: string;
@@ -26,7 +25,6 @@ export interface GoodreadsShelfProps {
  * React and non-React embeds share one implementation.
  */
 export function GoodreadsShelf({
-  user,
   widget,
   demo,
   shelf = "currently-reading",
@@ -39,11 +37,10 @@ export function GoodreadsShelf({
   className,
   style,
 }: GoodreadsShelfProps): ReactElement {
-  if (!user && !widget && !demo) {
-    throw new Error("GoodreadsShelf needs a user, widget, or demo prop.");
+  if (!widget && !demo) {
+    throw new Error("GoodreadsShelf needs a widget or demo prop.");
   }
   return createElement("goodreads-shelf", {
-    ...(user ? { user } : {}),
     ...(widget ? { widget } : {}),
     ...(demo ? { demo } : {}),
     shelf,

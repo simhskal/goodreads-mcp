@@ -9,7 +9,6 @@ import {
 } from "./types.js";
 
 const RELOAD_ATTRIBUTES = new Set([
-  "user",
   "widget",
   "demo",
   "shelf",
@@ -29,7 +28,6 @@ export class GoodreadsShelfElement extends HTMLElementBase {
 
   static get observedAttributes(): string[] {
     return [
-      "user",
       "widget",
       "demo",
       "shelf",
@@ -80,12 +78,11 @@ export class GoodreadsShelfElement extends HTMLElementBase {
 
   async #load(): Promise<void> {
     const demo = this.getAttribute("demo")?.trim() || undefined;
-    const user = this.getAttribute("user")?.trim() || undefined;
     const widget = this.getAttribute("widget")?.trim() || undefined;
-    if (!demo && !user && !widget) {
+    if (!demo && !widget) {
       this.#payload = undefined;
       this.#loading = false;
-      this.#error = "Add a user, widget, or demo attribute to this shelf.";
+      this.#error = "Add a widget or demo attribute to this shelf.";
       this.#render();
       return;
     }
@@ -99,7 +96,6 @@ export class GoodreadsShelfElement extends HTMLElementBase {
       const payload = demo
         ? await fetchDemoShelf(demo)
         : await fetchBookshelf({
-            ...(user ? { user } : {}),
             ...(widget ? { widget } : {}),
             shelf: this.shelf,
             limit: this.limit,

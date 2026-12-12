@@ -101,10 +101,9 @@ export class StoredLibraryService {
     }
     const widgets = await this.repository.widgetsForUser(this.authUserId);
     const widget = widgets.find((entry) => entry.enabled) ?? widgets[0];
-    return widgetSnippets({
+    const snippets = widgetSnippets({
       baseUrl: publicBaseUrl(),
-      ...(widget ? { widgetId: widget.widgetId } : {}),
-      user: profile.goodreadsUserId,
+      ...(widget?.enabled ? { widgetId: widget.widgetId } : {}),
       shelf: input.shelf ?? widget?.allowedShelves[0] ?? "currently-reading",
       ...((input.layout ?? widget?.defaultLayout)
         ? { layout: input.layout ?? widget?.defaultLayout }
@@ -115,6 +114,11 @@ export class StoredLibraryService {
       limit: input.limit ?? 6,
       showStats: widget?.showStats ?? true,
     });
+    if (!widget?.enabled) {
+      snippets.nextStep =
+        "Your website widget is off. Run configure_widget with enabled set to true, then ask for the snippet again to get your widget id.";
+    }
+    return snippets;
   }
 
   async configureWidget(input: ConfigureWidgetInput) {

@@ -45,9 +45,9 @@ describe("README card", () => {
     const svg = renderCardSvg({
       title: "Read",
       books: [],
-      message: "Add ?user=<goodreads id> to this card.",
+      message: "Add ?widget=<your widget id> to this card.",
     });
-    expect(svg).toContain("Add ?user=&lt;goodreads id&gt; to this card.");
+    expect(svg).toContain("Add ?widget=&lt;your widget id&gt; to this card.");
     expect(svg).not.toContain("<circle");
   });
 
