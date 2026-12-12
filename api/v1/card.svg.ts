@@ -11,9 +11,9 @@ import {
   withWidgetCors,
   type CardTheme,
   type StoredBook,
+  WIDGET_CACHE_CONTROL,
 } from "../../packages/server-vercel/src/index.js";
 
-const CARD_CACHE = "public, s-maxage=900, stale-while-revalidate=3600";
 const SHELF_LABELS: Record<string, string> = {
   "currently-reading": "Currently reading",
   read: "Recently read",
@@ -33,10 +33,12 @@ export async function GET(request: Request): Promise<Response> {
     : 4;
 
   // A README shows a broken image for a non-2xx response, so every expected
-  // failure renders a readable card instead.
+  // failure renders a readable card instead. Failure cards are never cached,
+  // so a fixed widget or shelf shows up on the next request.
   const card = (message: string) =>
     cardResponse(
       renderCardSvg({ title: "Goodreads", books: [], theme, message }),
+      "no-store",
     );
 
   try {
@@ -70,7 +72,9 @@ export async function GET(request: Request): Promise<Response> {
         books: books.map((book) => ({
           title: book.title,
           author: book.author,
-          ...(book.rating === undefined ? {} : { rating: book.rating }),
+          ...(book.rating === undefined || config.showRatings === false
+            ? {}
+            : { rating: book.rating }),
         })),
         message: "No books on this shelf yet.",
       }),
@@ -97,12 +101,15 @@ export function OPTIONS(): Response {
   });
 }
 
-function cardResponse(svg: string): Response {
+function cardResponse(
+  svg: string,
+  cacheControl = WIDGET_CACHE_CONTROL,
+): Response {
   return new Response(svg, {
     status: 200,
     headers: {
       "content-type": "image/svg+xml; charset=utf-8",
-      "cache-control": CARD_CACHE,
+      "cache-control": cacheControl,
       "access-control-allow-origin": "*",
       "x-content-type-options": "nosniff",
       "content-security-policy":

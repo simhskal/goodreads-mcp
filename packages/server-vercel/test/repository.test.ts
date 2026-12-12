@@ -316,7 +316,7 @@ describe("Postgres library repository", () => {
     });
   });
 
-  it("purges unused anonymous users, idle clients, and expired counters", async () => {
+  it("purges unused anonymous users, idle clients, expired counters, and RSS cache", async () => {
     const old = hoursAgo(24 * 30);
     const fresh = new Date();
     await insertUser(pool, "old-anon", true, old);
@@ -358,12 +358,19 @@ describe("Postgres library repository", () => {
         ('current', 2, $2)`,
       [hoursAgo(48), new Date(Date.now() + 60_000)],
     );
+    await pool.query(
+      `INSERT INTO goodreads_rss_cache (cache_key, payload, expires_at) VALUES
+        ('rss:kept-reader:7:made-up-shelf', '[]'::jsonb, $1),
+        ('rss:kept-reader:7:read', '[]'::jsonb, $2)`,
+      [hoursAgo(1), new Date(Date.now() + 15 * 60_000)],
+    );
 
     const purged = await purgeStaleAccounts(database, fresh);
 
     expect(purged.anonymousUsers).toBe(1);
     expect(purged.oauthClients).toBe(1);
     expect(purged.rateLimitBuckets).toBe(1);
+    expect(purged.rssCacheRows).toBe(1);
     await expect(
       count(
         pool,
@@ -420,6 +427,15 @@ describe("Postgres library repository", () => {
         pool,
         `SELECT COUNT(*)::int AS count FROM abuse_rate_limits WHERE bucket = 'current'`,
       ),
+    ).resolves.toBe(1);
+    await expect(
+      count(
+        pool,
+        `SELECT COUNT(*)::int AS count FROM goodreads_rss_cache WHERE cache_key = 'rss:kept-reader:7:read'`,
+      ),
+    ).resolves.toBe(1);
+    await expect(
+      count(pool, `SELECT COUNT(*)::int AS count FROM goodreads_rss_cache`),
     ).resolves.toBe(1);
   });
 });

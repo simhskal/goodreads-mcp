@@ -131,9 +131,26 @@ describe("payloads", () => {
   });
 
   it("builds real stats and a brief for the preview", () => {
-    const preview = buildPreview([stored], query, 2026);
+    const preview = buildPreview([stored], query, { year: 2026 });
     expect(preview.stats?.booksRead).toBe(1);
-    expect(preview.brief.markdown).toContain("2026 Reading Brief");
+    expect(preview.stats?.averageRating).toBe(4);
+    expect(preview.brief?.markdown).toContain("2026 Reading Brief");
+  });
+
+  it("keeps ratings out of the preview when the widget hides them", () => {
+    const preview = buildPreview([stored], query, { showRatings: false });
+    expect(preview.books[0]).not.toHaveProperty("rating");
+    expect(preview.stats?.booksRead).toBe(1);
+    expect(preview.stats?.averageRating).toBeUndefined();
+    expect(preview.brief).toBeUndefined();
+    expect(JSON.stringify(preview)).not.toContain("4/5");
+  });
+
+  it("drops stats and the brief from the preview when the widget hides them", () => {
+    const preview = buildPreview([stored], query, { showStats: false });
+    expect(preview.books[0]?.rating).toBe(4);
+    expect(preview.stats).toBeUndefined();
+    expect(preview.brief).toBeUndefined();
   });
 });
 
@@ -152,8 +169,12 @@ describe("core book mapping", () => {
 });
 
 describe("shelf visibility", () => {
-  it("shares every shelf when none are listed", () => {
-    expect(isShelfAllowed({ allowedShelves: [] }, "to-read")).toBe(true);
+  it("shares only the standard shelves when none are listed", () => {
+    for (const shelf of ["read", "currently-reading", "to-read"]) {
+      expect(isShelfAllowed({ allowedShelves: [] }, shelf)).toBe(true);
+    }
+    expect(isShelfAllowed({ allowedShelves: [] }, "favorites")).toBe(false);
+    expect(isShelfAllowed({ allowedShelves: [] }, "x7f3k9")).toBe(false);
   });
 
   it("limits sharing to listed shelves", () => {
@@ -163,11 +184,12 @@ describe("shelf visibility", () => {
 });
 
 describe("response headers", () => {
-  it("sets a CDN cache and open CORS", () => {
+  it("sets a short CDN cache and open CORS", () => {
     const headers = widgetHeaders();
     expect(headers["access-control-allow-origin"]).toBe("*");
-    expect(headers["cache-control"]).toContain("s-maxage=900");
-    expect(headers["cache-control"]).toContain("stale-while-revalidate=3600");
+    expect(headers["cache-control"]).toBe(
+      "public, s-maxage=60, stale-while-revalidate=60",
+    );
   });
 
   it("answers preflight without touching the database", async () => {

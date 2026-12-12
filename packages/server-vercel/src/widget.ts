@@ -25,7 +25,19 @@ export const WIDGET_LAYOUTS = [
 export type WidgetLayout = (typeof WIDGET_LAYOUTS)[number];
 
 export const WIDGET_LIMIT_MAX = 100;
-export const WIDGET_CACHE_SECONDS = 900;
+/**
+ * Short enough that disabling or rotating a widget takes effect within about
+ * two minutes at the CDN (max-age plus stale window).
+ */
+export const WIDGET_CACHE_SECONDS = 60;
+export const WIDGET_CACHE_CONTROL = `public, s-maxage=${WIDGET_CACHE_SECONDS}, stale-while-revalidate=${WIDGET_CACHE_SECONDS}`;
+
+/** Shelves a widget shares when its owner has not listed any. */
+export const DEFAULT_WIDGET_SHELVES: readonly string[] = [
+  "read",
+  "currently-reading",
+  "to-read",
+];
 
 const WIDGET_ID = /^w_[A-Za-z0-9_-]{20,64}$/;
 const SHELF = /^[A-Za-z0-9_-]{1,64}$/;
@@ -64,7 +76,7 @@ export interface WidgetPayload {
 }
 
 export interface PreviewPayload extends WidgetPayload {
-  brief: { markdown: string; title: string };
+  brief?: { markdown: string; title: string };
 }
 
 export interface WidgetResponseOptions {
@@ -124,13 +136,19 @@ export function parseYear(value: string | null): number | undefined {
   return Number(value);
 }
 
+/**
+ * Public requests may only read shelves the owner shares. An empty list means
+ * the standard shelves, never "any name": each unknown shelf would otherwise
+ * cost an RSS fetch with the owner's key and a cache row.
+ */
 export function isShelfAllowed(
   config: Pick<WidgetConfig, "allowedShelves">,
   shelf: string,
 ): boolean {
-  return (
-    config.allowedShelves.length === 0 || config.allowedShelves.includes(shelf)
-  );
+  const shared = config.allowedShelves.length
+    ? config.allowedShelves
+    : DEFAULT_WIDGET_SHELVES;
+  return shared.includes(shelf);
 }
 
 /**
@@ -202,19 +220,34 @@ export function buildPayload(
   return payload;
 }
 
+/**
+ * Honors the widget's privacy settings: hidden stats drop stats and the brief;
+ * hidden ratings drop ratings from books and stats, and drop the brief, which
+ * lists favorites by rating.
+ */
 export function buildPreview(
   books: StoredBook[],
   query: WidgetQuery,
-  year?: number,
+  options: { year?: number; showRatings?: boolean; showStats?: boolean } = {},
 ): PreviewPayload {
-  const library = createLibrary(books.map(toCoreBook));
-  const stats = readingStats(library, year);
-  const brief = readingBrief(library, year);
-  return {
-    ...buildPayload(books, query),
-    stats,
-    brief: { markdown: brief.markdown, title: brief.title },
-  };
+  const payload: PreviewPayload = buildPayload(books, query, {
+    showRatings: options.showRatings,
+  });
+  if (options.showStats === false) return payload;
+
+  const showRatings = options.showRatings !== false;
+  const visible = showRatings
+    ? books
+    : books.map(
+        ({ rating: _rating, averageRating: _average, ...book }) => book,
+      );
+  const library = createLibrary(visible.map(toCoreBook));
+  payload.stats = readingStats(library, options.year);
+  if (showRatings) {
+    const brief = readingBrief(library, options.year);
+    payload.brief = { markdown: brief.markdown, title: brief.title };
+  }
+  return payload;
 }
 
 export function toCoreBook(book: StoredBook): Book {
@@ -254,7 +287,7 @@ export function widgetHeaders(): Record<string, string> {
     "access-control-allow-methods": "GET, HEAD, OPTIONS",
     "access-control-allow-headers": "content-type",
     "access-control-max-age": "86400",
-    "cache-control": `public, s-maxage=${WIDGET_CACHE_SECONDS}, stale-while-revalidate=3600`,
+    "cache-control": WIDGET_CACHE_CONTROL,
     "x-content-type-options": "nosniff",
   };
 }

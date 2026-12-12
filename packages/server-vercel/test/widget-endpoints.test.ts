@@ -1,0 +1,207 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LibraryRepository, type Database } from "../src/repository.js";
+import type { WidgetUpdate } from "../src/types.js";
+import { WIDGET_CACHE_CONTROL } from "../src/widget.js";
+import { createTestDatabase } from "./postgres.js";
+
+const harness = vi.hoisted(() => ({
+  db: undefined as Database | undefined,
+}));
+
+vi.mock("../src/db.js", () => ({
+  getDatabase: () => harness.db,
+  getPool: () => {
+    throw new Error("The pool is not used in these tests.");
+  },
+}));
+
+const ORIGIN = "https://books.example.com";
+let pool: PGlite;
+let repository: LibraryRepository;
+let fetchSpy: ReturnType<typeof vi.fn>;
+
+beforeEach(async () => {
+  const opened = await createTestDatabase();
+  pool = opened.pg;
+  harness.db = opened.db;
+  repository = new LibraryRepository(opened.db);
+  await repository.saveProfile(
+    "reader-1",
+    "1001",
+    "https://www.goodreads.com/user/show/1001",
+  );
+  await repository.importBooks("reader-1", [
+    book("1", "Paper Lanterns", "read", 5),
+    book("2", "Tidal Maps", "currently-reading", 4),
+    book("3", "Quiet Orchards", "to-read"),
+    book("4", "Salt Ledger", "favorites", 5),
+  ]);
+  fetchSpy = vi.fn(async () => {
+    throw new Error("No outbound fetch is expected in this test.");
+  });
+  vi.stubGlobal("fetch", fetchSpy);
+});
+
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await pool.close();
+});
+
+describe("public widget shelves", () => {
+  it("serves the standard shelves when the owner lists none", async () => {
+    const widgetId = await enabledWidget();
+    const { GET } = await import("../../../api/v1/widget/[widgetId].js");
+
+    const response = await GET(
+      new Request(`${ORIGIN}/api/v1/widget/${widgetId}?shelf=read&limit=1`),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(WIDGET_CACHE_CONTROL);
+    const body = (await response.json()) as { books: Array<{ title: string }> };
+    expect(body.books.map((entry) => entry.title)).toEqual(["Paper Lanterns"]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects any other shelf with 404, no fetch, and no cache row", async () => {
+    const widgetId = await enabledWidget();
+    const { GET } = await import("../../../api/v1/widget/[widgetId].js");
+
+    for (const shelf of ["favorites", "made-up-shelf-123"]) {
+      const response = await GET(
+        new Request(`${ORIGIN}/api/v1/widget/${widgetId}?shelf=${shelf}`),
+      );
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await expect(cacheRows()).resolves.toBe(0);
+  });
+
+  it("serves exactly the owner's listed shelves", async () => {
+    const widgetId = await enabledWidget({ allowedShelves: ["favorites"] });
+    const { GET } = await import("../../../api/v1/widget/[widgetId].js");
+
+    const listed = await GET(
+      new Request(
+        `${ORIGIN}/api/v1/widget/${widgetId}?shelf=favorites&limit=1`,
+      ),
+    );
+    expect(listed.status).toBe(200);
+
+    const standard = await GET(
+      new Request(`${ORIGIN}/api/v1/widget/${widgetId}?shelf=read`),
+    );
+    expect(standard.status).toBe(404);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("applies the same rule to the preview and the README card", async () => {
+    const widgetId = await enabledWidget();
+    const preview = await import("../../../api/v1/preview.js");
+    const card = await import("../../../api/v1/card.svg.js");
+
+    const previewed = await preview.GET(
+      new Request(`${ORIGIN}/api/v1/preview?widget=${widgetId}&shelf=random`),
+    );
+    expect(previewed.status).toBe(404);
+
+    const carded = await card.GET(
+      new Request(`${ORIGIN}/api/v1/card.svg?widget=${widgetId}&shelf=random`),
+    );
+    expect(carded.headers.get("cache-control")).toBe("no-store");
+    expect(await carded.text()).toContain("That shelf is not shared.");
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await expect(cacheRows()).resolves.toBe(0);
+  });
+
+  it("caches a served card briefly and hides ratings when asked", async () => {
+    const widgetId = await enabledWidget({ showRatings: false });
+    const { GET } = await import("../../../api/v1/card.svg.js");
+
+    const response = await GET(
+      new Request(
+        `${ORIGIN}/api/v1/card.svg?widget=${widgetId}&shelf=read&limit=1`,
+      ),
+    );
+
+    expect(response.headers.get("cache-control")).toBe(WIDGET_CACHE_CONTROL);
+    const svg = await response.text();
+    expect(svg).toContain("Paper Lanterns");
+    expect(svg).not.toContain("<circle");
+  });
+});
+
+describe("public preview privacy", () => {
+  it("omits ratings, stats, and the brief when the owner hides them", async () => {
+    const widgetId = await enabledWidget({
+      showRatings: false,
+      showStats: false,
+    });
+    const { GET } = await import("../../../api/v1/preview.js");
+
+    const response = await GET(
+      new Request(
+        `${ORIGIN}/api/v1/preview?widget=${widgetId}&shelf=read&limit=1`,
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Record<string, unknown> & {
+      books: Array<Record<string, unknown>>;
+    };
+    expect(body.books[0]).not.toHaveProperty("rating");
+    expect(body.books[0]).not.toHaveProperty("averageRating");
+    expect(body).not.toHaveProperty("stats");
+    expect(body).not.toHaveProperty("brief");
+  });
+
+  it("returns stats and the brief when the owner shares them", async () => {
+    const widgetId = await enabledWidget();
+    const { GET } = await import("../../../api/v1/preview.js");
+
+    const response = await GET(
+      new Request(
+        `${ORIGIN}/api/v1/preview?widget=${widgetId}&shelf=read&limit=1`,
+      ),
+    );
+
+    const body = (await response.json()) as {
+      books: Array<{ rating?: number }>;
+      stats?: { booksRead: number };
+      brief?: { markdown: string };
+    };
+    expect(body.books[0]?.rating).toBe(5);
+    expect(body.stats?.booksRead).toBe(1);
+    expect(body.brief?.markdown).toContain("Paper Lanterns");
+  });
+});
+
+async function enabledWidget(options: WidgetUpdate = {}): Promise<string> {
+  const widget = await repository.createWidget("reader-1", {
+    enabled: true,
+    ...options,
+  });
+  return widget.widgetId;
+}
+
+async function cacheRows(): Promise<number> {
+  const result = await pool.query<{ count: number }>(
+    "SELECT COUNT(*)::int AS count FROM goodreads_rss_cache",
+  );
+  return result.rows[0]?.count ?? 0;
+}
+
+function book(id: string, title: string, shelf: string, rating?: number) {
+  return {
+    goodreadsId: id,
+    title,
+    author: "Invented Author",
+    shelf,
+    source: "csv" as const,
+    ...(shelf === "read" ? { dateRead: "2026-03-01", pages: 240 } : {}),
+    ...(rating === undefined ? {} : { rating }),
+  };
+}

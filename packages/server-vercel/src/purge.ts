@@ -7,6 +7,7 @@ export interface PurgeResult {
   anonymousUsers: number;
   oauthClients: number;
   rateLimitBuckets: number;
+  rssCacheRows: number;
 }
 
 export function hoursFromEnv(name: string, fallback: number): number {
@@ -49,5 +50,6 @@ export async function purgeStaleAccounts(
   const rateLimitBuckets = await repository.purgeExpiredRateLimits(
     cutoffs.rateLimits,
   );
-  return { anonymousUsers, oauthClients, rateLimitBuckets };
+  const rssCacheRows = await repository.purgeExpiredRssCache(now);
+  return { anonymousUsers, oauthClients, rateLimitBuckets, rssCacheRows };
 }
