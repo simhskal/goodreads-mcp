@@ -40,7 +40,7 @@ export async function GET(request: Request): Promise<Response> {
       layout: config.defaultLayout,
     });
     if (!isShelfAllowed(config, query.shelf)) {
-      throw new WidgetRequestError("That shelf is not shared.", 403);
+      throw new WidgetRequestError("That shelf is not shared.", 404);
     }
 
     const books = await widgetShelfBooks(

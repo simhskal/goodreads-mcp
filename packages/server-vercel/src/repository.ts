@@ -513,6 +513,15 @@ export class LibraryRepository {
     return deleted.rows.length;
   }
 
+  /** Every widget miss writes a cache row, so expired rows must not pile up. */
+  async purgeExpiredRssCache(now: Date): Promise<number> {
+    const deleted = await this.db.query(
+      "DELETE FROM goodreads_rss_cache WHERE expires_at < $1 RETURNING cache_key",
+      [now],
+    );
+    return deleted.rows.length;
+  }
+
   private async transaction<T>(fn: (db: Database) => Promise<T>): Promise<T> {
     if (!this.db.transaction) return fn(this.db);
     return this.db.transaction(fn);

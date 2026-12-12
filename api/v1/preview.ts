@@ -48,7 +48,7 @@ export async function GET(request: Request): Promise<Response> {
       layout: config.defaultLayout,
     });
     if (!isShelfAllowed(config, query.shelf)) {
-      throw new WidgetRequestError("That shelf is not shared.", 403);
+      throw new WidgetRequestError("That shelf is not shared.", 404);
     }
     const books = await widgetShelfBooks(
       repository,
@@ -58,7 +58,11 @@ export async function GET(request: Request): Promise<Response> {
     );
 
     return widgetJson(
-      buildPreview(books, query, parseYear(url.searchParams.get("year"))),
+      buildPreview(books, query, {
+        year: parseYear(url.searchParams.get("year")),
+        showRatings: config.showRatings,
+        showStats: config.showStats,
+      }),
     );
   } catch (error) {
     return widgetFailure(error);

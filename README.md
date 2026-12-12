@@ -115,7 +115,10 @@ Goodreads serves shelf feeds only with the owner's private RSS key, so every
 embed uses a widget id (`w_...`). Connect once at
 [`/connect`](https://goodreads-mcp-chi.vercel.app/connect) and turn on the
 website widget to get one. The key stays encrypted on the server; a widget id
-never exposes it, and you can revoke or rotate the id at any time. React
+never exposes it, and you can revoke or rotate the id at any time; embeds
+pick up the change within about two minutes. A widget serves `read`,
+`currently-reading`, `to-read`, and `favorites` unless you list other shelves to share;
+any other shelf name returns 404. React
 components, the typed client, and every attribute are documented in
 [`packages/widget`](packages/widget/README.md).
 
