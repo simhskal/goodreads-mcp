@@ -37,6 +37,9 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
+const RSS_KEY_REQUIRED =
+  "Add your RSS key or upload your library CSV. Goodreads only shares shelves with the key.";
+
 export async function POST(request: Request): Promise<Response> {
   const limited = await guardAbuse(request);
   if (limited) return limited;
@@ -51,6 +54,11 @@ export async function POST(request: Request): Promise<Response> {
     const form = await request.formData();
     const identity = parseGoodreadsIdentity(String(form.get("profile") ?? ""));
     const rssKey = cleanRssKey(String(form.get("rss_key") ?? ""));
+    const csv = form.get("library");
+    const hasCsv = csv instanceof File && csv.size > 0;
+    // Goodreads returns 404 for shelf RSS without the owner's key, so a
+    // profile alone gives the tools and the widget nothing to read.
+    if (!rssKey && !hasCsv) throw new Error(RSS_KEY_REQUIRED);
     const repository = new LibraryRepository(getDatabase());
     await repository.saveProfile(
       session.user.id,
@@ -58,8 +66,7 @@ export async function POST(request: Request): Promise<Response> {
       identity.profileUrl,
       rssKey ? encryptCredential(rssKey) : undefined,
     );
-    const csv = form.get("library");
-    if (csv instanceof File && csv.size) {
+    if (hasCsv) {
       if (csv.size > MAX_CSV_BYTES)
         throw new Error("CSV exports must be no larger than 10 MB.");
       await repository.importBooks(
@@ -121,18 +128,20 @@ function connectPage(query: string, error?: string, status = 200): Response {
   return htmlPage(
     "Connect Goodreads",
     `<h1>Connect your Goodreads library</h1>
-    <p>Add your profile and optional RSS key. Your password and cookies stay with
-    Goodreads.${error ? `<br><span class="error">${escapeHtml(error)}</span>` : ""}</p>
+    <p>Add your profile and your shelf RSS key. Your password and cookies stay
+    with Goodreads.${error ? `<br><span class="error">${escapeHtml(error)}</span>` : ""}</p>
 
     <form id="connect" class="card" enctype="multipart/form-data">
       <label>Profile URL or user ID
         <input name="profile" required placeholder="https://www.goodreads.com/user/show/12345">
       </label>
-      <label>RSS key (optional)
+      <label>RSS key
         <input name="rss_key" autocomplete="off">
       </label>
-      <p class="note">Find it at My Books → a shelf → RSS. It is encrypted before storage.</p>
-      <label>Library CSV (optional)
+      <p class="note">Goodreads only shares your shelves with this key. Open My Books →
+      a shelf → RSS, and copy the part after <code>key=</code> in the address. It is
+      encrypted before storage.</p>
+      <label>Library CSV (instead of the key, or for your full history)
         <input name="library" type="file" accept=".csv,text/csv">
       </label>
 
@@ -180,9 +189,12 @@ function connectPage(query: string, error?: string, status = 200): Response {
     }
 
     form.addEventListener('submit',async(event)=>{
-      event.preventDefault();button.disabled=true;message.className='';message.textContent='Saving…';
+      event.preventDefault();
+      const data=new FormData(form);const file=data.get('library');
+      if(!String(data.get('rss_key')||'').trim()&&!(file&&file.size)){message.className='error';message.textContent='Add your RSS key or upload your library CSV. Goodreads only shares shelves with the key.';return}
+      button.disabled=true;message.className='';message.textContent='Saving…';
       try{
-        const response=await fetch('/connect',{method:'POST',body:new FormData(form)});
+        const response=await fetch('/connect',{method:'POST',body:data});
         const result=await response.json();
         if(!response.ok)throw new Error(result.error||'Could not save your library.');
         if(result.widgetId&&result.snippets){

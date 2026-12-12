@@ -1,6 +1,7 @@
 const EXACT_PUBLIC_MESSAGES = new Set([
   "A CSV field exceeds the length limit.",
   "A CSV row has too many columns.",
+  "Add your RSS key or upload your library CSV. Goodreads only shares shelves with the key.",
   "CSV exports are limited to 50000 books.",
   "CSV exports must be no larger than 10 MB.",
   "Connect a Goodreads account before using this tool.",

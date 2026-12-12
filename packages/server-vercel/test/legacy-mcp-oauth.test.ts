@@ -532,6 +532,7 @@ async function completeHttpSignIn(authorizationUrl: URL): Promise<string> {
     if (next.pathname === "/connect") {
       const form = new FormData();
       form.set("profile", "42424242");
+      form.set("rss_key", "invented-test-key");
       const saved = await fetch(next, {
         method: "POST",
         headers: { cookie: jar.header() },
@@ -862,6 +863,7 @@ async function driveAuthorization(
     const connect = await import("../../../api/connect.js");
     const form = new FormData();
     form.set("profile", "42424242");
+    form.set("rss_key", "invented-test-key");
     const saved = await connect.POST(
       new Request(next.href, {
         method: "POST",
