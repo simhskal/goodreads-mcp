@@ -1,6 +1,14 @@
 const HOST = "https://goodreads-mcp-chi.vercel.app";
 const STORAGE_KEY = "goodreads-widget-config-v1";
 const CARD_THEMES = new Set(["editorial", "dark", "minimal"]);
+// Hosts the widget loads from, for sites that set a Content-Security-Policy.
+const IMAGE_HOSTS = [
+  "https://covers.openlibrary.org",
+  "https://i.gr-assets.com",
+  "https://images.gr-assets.com",
+  "https://images-na.ssl-images-amazon.com",
+  "https://m.media-amazon.com",
+];
 
 const widget = document.getElementById("studio-widget");
 const code = document.getElementById("studio-code");
@@ -40,7 +48,16 @@ controls.theme.addEventListener("change", update);
 controls.limit.addEventListener("input", update);
 controls.stats.addEventListener("change", update);
 controls.badge.addEventListener("change", update);
-document.getElementById("studio-copy").addEventListener("click", copy);
+document
+  .getElementById("studio-copy")
+  .addEventListener("click", (event) =>
+    copyText(event.currentTarget, code.textContent),
+  );
+document
+  .getElementById("studio-agent-copy")
+  .addEventListener("click", (event) =>
+    copyText(event.currentTarget, agentPrompt()),
+  );
 
 // Hover or keyboard focus slides the embed code over the widget; the button
 // opens it on touch screens, where there is no hover.
@@ -49,7 +66,7 @@ codeToggle.addEventListener("click", () => {
   const open = !stage.classList.contains("is-open");
   stage.classList.toggle("is-open", open);
   codeToggle.setAttribute("aria-expanded", String(open));
-  codeToggle.textContent = open ? "Hide code" : "Embed code";
+  codeToggle.textContent = open ? "Close" : "Add to your site";
 });
 
 document.querySelectorAll("#studio-code-tabs .tab").forEach((tab) => {
@@ -166,9 +183,39 @@ function selectCode(tab) {
   renderCode();
 }
 
-async function copy() {
-  const button = document.getElementById("studio-copy");
-  await navigator.clipboard.writeText(code.textContent);
+// A prompt a coding agent can act on in the reader's own site repo.
+function agentPrompt() {
+  const id = identity();
+  const lines = [
+    "Add my Goodreads bookshelf widget to this website.",
+    "",
+    "1. Load the widget script once, on the page that shows the shelf or site-wide:",
+    `   <script type="module" src="${HOST}/sdk/v1/goodreads-shelf.js"></script>`,
+    "2. Put this element where the shelf should appear:",
+    `   <goodreads-shelf ${attributes()}></goodreads-shelf>`,
+    "",
+    "How to do it:",
+    "- Follow this project's framework and conventions. <goodreads-shelf> is a standard web component, so in React, Next.js, Vue, Svelte or Astro render it as-is and load the script the way the framework loads third-party scripts. Don't install an npm package for it.",
+    "- Keep the attributes exactly as written; they are the shelf, layout and theme I chose.",
+    "- If it isn't obvious where the shelf belongs (an about, now or reading page is a good fit), ask me before picking.",
+    `- If the site sets a Content-Security-Policy, allow ${HOST} in script-src and connect-src, and ${[HOST, ...IMAGE_HOSTS].join(" ")} in img-src.`,
+    "- Run the site locally, check the shelf renders with book covers, then show me the diff.",
+  ];
+  if (id.demo) {
+    lines.push(
+      "",
+      `This uses a sample shelf for now. Once I connect at ${HOST}/connect I'll get a widget id; then replace the demo="…" attribute with widget="w_…".`,
+    );
+  }
+  return lines.join("\n");
+}
+
+async function copyText(button, text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    return;
+  }
   const label = button.textContent;
   button.textContent = "Copied";
   window.setTimeout(() => {
