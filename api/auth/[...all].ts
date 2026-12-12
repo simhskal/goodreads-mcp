@@ -1,5 +1,8 @@
 import { guardAbuse } from "../../packages/server-vercel/src/abuse.js";
-import { requestForAuth } from "../../packages/server-vercel/src/auth-request.js";
+import {
+  redirectForNavigation,
+  requestForAuth,
+} from "../../packages/server-vercel/src/auth-request.js";
 import { openAuth } from "../../packages/server-vercel/src/auth.js";
 
 const route = async (request: Request) => {
@@ -8,7 +11,10 @@ const route = async (request: Request) => {
   if (limited) return limited;
   const ready = openAuth();
   if (!ready.ok) return ready.response;
-  return ready.auth.handler(publicRequest);
+  return redirectForNavigation(
+    publicRequest,
+    await ready.auth.handler(publicRequest),
+  );
 };
 
 export const GET = route;

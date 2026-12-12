@@ -3,6 +3,7 @@ import { GoodreadsRssLibraryService } from "../packages/core/src/index.js";
 import { redactRssKeyHeader } from "../packages/server-local/src/headers.js";
 import { isSharedPublicDeployment } from "../packages/server-local/src/hosted.js";
 import {
+  registerPrompts,
   registerTools,
   serverImplementation,
 } from "../packages/server-local/src/server.js";
@@ -42,7 +43,11 @@ const route = async (request: Request) => {
         readingStats: (year) => service().readingStats(year),
         searchLibrary: (query, limit) => service().searchLibrary(query, limit),
         getBook: (lookup) => service().getBook(lookup),
+        getWidgetSnippet: (input) => service().getWidgetSnippet(input),
       });
+      registerPrompts(
+        server as unknown as Parameters<typeof registerPrompts>[0],
+      );
     },
     {
       serverInfo: serverImplementation(),

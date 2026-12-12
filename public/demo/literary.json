@@ -1,0 +1,87 @@
+{
+  "name": "The literary year",
+  "blurb": "Fiction, essays, and books worth rereading.",
+  "books": [
+    {
+      "title": "The Salt Orchard",
+      "author": "Lena Araujo",
+      "shelf": "currently-reading",
+      "pages": 312,
+      "averageRating": 4.2,
+      "dateStarted": "2026-12-01"
+    },
+    {
+      "title": "Notes From the Hill",
+      "author": "Cormac Neal",
+      "shelf": "currently-reading",
+      "pages": 198,
+      "averageRating": 4.0
+    },
+    {
+      "title": "Glass Harbour",
+      "author": "Lena Araujo",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 368,
+      "averageRating": 4.6,
+      "dateRead": "2026-09-30"
+    },
+    {
+      "title": "A Smaller Sea",
+      "author": "Ishaan Roy",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 276,
+      "averageRating": 4.4,
+      "dateRead": "2026-07-14"
+    },
+    {
+      "title": "Winter Letters",
+      "author": "Mia Fold",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 220,
+      "averageRating": 4.3,
+      "dateRead": "2026-05-06"
+    },
+    {
+      "title": "The Orchard Year",
+      "author": "Lena Araujo",
+      "shelf": "read",
+      "rating": 4,
+      "pages": 340,
+      "averageRating": 4.1,
+      "dateRead": "2026-03-22"
+    },
+    {
+      "title": "Bright Particular",
+      "author": "Amy Calder",
+      "shelf": "read",
+      "rating": 3,
+      "pages": 260,
+      "averageRating": 3.7,
+      "dateRead": "2026-01-18"
+    },
+    {
+      "title": "The Long Room",
+      "author": "Ruth Allard",
+      "shelf": "to-read",
+      "pages": 300,
+      "averageRating": 4.5
+    },
+    {
+      "title": "Estuary",
+      "author": "Lena Araujo",
+      "shelf": "to-read",
+      "pages": 288,
+      "averageRating": 4.4
+    },
+    {
+      "title": "Small Weather",
+      "author": "Toma Ito",
+      "shelf": "to-read",
+      "pages": 180,
+      "averageRating": 4.2
+    }
+  ]
+}

@@ -2,3 +2,4 @@ dist
 coverage
 .wrangler
 pnpm-lock.yaml
+public/sdk

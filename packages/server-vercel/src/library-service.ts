@@ -1,10 +1,21 @@
 import {
   clientFacingMessage,
   fetchOpenLibraryBook,
+  widgetSnippets,
+  type WidgetSnippetOptions,
 } from "@organized-chaos/goodreads-mcp-core";
 import { decryptCredential } from "./crypto.js";
 import { LibraryRepository } from "./repository.js";
 import { fetchShelf } from "./rss.js";
+import { publicBaseUrl } from "./config.js";
+import type { WidgetUpdate } from "./types.js";
+
+export interface ConfigureWidgetInput extends WidgetSnippetOptions {
+  enabled?: boolean;
+  shelves?: string[];
+  showReviews?: boolean;
+  showStats?: boolean;
+}
 
 export class StoredLibraryService {
   constructor(
@@ -80,6 +91,79 @@ export class StoredLibraryService {
     return {
       ...book,
       openLibrary: identifier ? await fetchOpenLibraryBook(identifier) : null,
+    };
+  }
+
+  async getWidgetSnippet(input: WidgetSnippetOptions = {}) {
+    const profile = await this.repository.profile(this.authUserId);
+    if (!profile) {
+      throw new Error("Connect a Goodreads account before creating a widget.");
+    }
+    const widgets = await this.repository.widgetsForUser(this.authUserId);
+    const widget = widgets.find((entry) => entry.enabled) ?? widgets[0];
+    const snippets = widgetSnippets({
+      baseUrl: publicBaseUrl(),
+      ...(widget?.enabled ? { widgetId: widget.widgetId } : {}),
+      shelf: input.shelf ?? widget?.allowedShelves[0] ?? "currently-reading",
+      ...((input.layout ?? widget?.defaultLayout)
+        ? { layout: input.layout ?? widget?.defaultLayout }
+        : {}),
+      ...((input.theme ?? widget?.defaultTheme)
+        ? { theme: input.theme ?? widget?.defaultTheme }
+        : {}),
+      limit: input.limit ?? 6,
+      showStats: widget?.showStats ?? true,
+    });
+    if (!widget?.enabled) {
+      snippets.nextStep =
+        "Your website widget is off. Run configure_widget with enabled set to true, then ask for the snippet again to get your widget id.";
+    }
+    return snippets;
+  }
+
+  async configureWidget(input: ConfigureWidgetInput) {
+    const profile = await this.repository.profile(this.authUserId);
+    if (!profile) {
+      throw new Error(
+        "Connect a Goodreads account before configuring a widget.",
+      );
+    }
+    const widgets = await this.repository.widgetsForUser(this.authUserId);
+    const update: WidgetUpdate = {
+      ...(input.enabled === undefined ? {} : { enabled: input.enabled }),
+      ...(input.shelves ? { allowedShelves: input.shelves } : {}),
+      ...(input.showReviews === undefined
+        ? {}
+        : { showReviews: input.showReviews }),
+      ...(input.showStats === undefined ? {} : { showStats: input.showStats }),
+      ...(input.theme ? { defaultTheme: input.theme } : {}),
+      ...(input.layout ? { defaultLayout: input.layout } : {}),
+    };
+    const created = widgets[0]
+      ? await this.repository.updateWidget(
+          this.authUserId,
+          widgets[0].widgetId,
+          update,
+        )
+      : await this.repository.createWidget(this.authUserId, update);
+    if (!created) throw new Error("That widget could not be updated.");
+    return {
+      widgetId: created.widgetId,
+      enabled: created.enabled,
+      shelves: created.allowedShelves,
+      theme: created.defaultTheme,
+      layout: created.defaultLayout,
+      showReviews: created.showReviews,
+      showStats: created.showStats,
+      snippets: widgetSnippets({
+        baseUrl: publicBaseUrl(),
+        widgetId: created.widgetId,
+        shelf: created.allowedShelves[0] ?? "currently-reading",
+        layout: created.defaultLayout,
+        theme: created.defaultTheme,
+        limit: input.limit ?? 6,
+        showStats: created.showStats,
+      }),
     };
   }
 

@@ -22,6 +22,10 @@ export function fromCoreBook(book: Book): StoredBook {
     dateRead: book.dateRead,
     dateAdded: book.dateAdded,
     review: book.review,
+    coverUrl: book.coverUrl,
+    goodreadsUrl: book.goodreadsUrl,
+    pages: book.pages,
+    yearPublished: book.yearPublished,
     source: book.source,
   };
 }

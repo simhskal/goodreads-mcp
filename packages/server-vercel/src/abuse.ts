@@ -6,7 +6,14 @@ const MINUTE = 60;
 const HOUR = 60 * 60;
 
 export type AbuseSurface =
-  "mcp" | "oauth-mcp" | "connect" | "auth" | "auth-anonymous" | "auth-register";
+  | "mcp"
+  | "oauth-mcp"
+  | "connect"
+  | "auth"
+  | "auth-anonymous"
+  | "auth-register"
+  | "widget"
+  | "widget-manage";
 
 type LimitDimension = "ip" | "credential" | "global";
 
@@ -129,6 +136,51 @@ const REGISTER_LIMITS: readonly AbuseLimit[] = [
   },
 ];
 
+const WIDGET_LIMITS: readonly AbuseLimit[] = [
+  {
+    name: "widget-ip",
+    limit: 300,
+    windowSeconds: MINUTE,
+    dimension: "ip",
+  },
+  {
+    name: "widget-credential",
+    limit: 600,
+    windowSeconds: MINUTE,
+    dimension: "credential",
+  },
+];
+
+const WIDGET_MANAGE_READ_LIMITS: readonly AbuseLimit[] = [
+  {
+    name: "widget-manage-read-ip",
+    limit: 60,
+    windowSeconds: MINUTE,
+    dimension: "ip",
+  },
+  {
+    name: "widget-manage-read-credential",
+    limit: 60,
+    windowSeconds: MINUTE,
+    dimension: "credential",
+  },
+];
+
+const WIDGET_MANAGE_WRITE_LIMITS: readonly AbuseLimit[] = [
+  {
+    name: "widget-manage-write-ip",
+    limit: 30,
+    windowSeconds: HOUR,
+    dimension: "ip",
+  },
+  {
+    name: "widget-manage-write-credential",
+    limit: 30,
+    windowSeconds: HOUR,
+    dimension: "credential",
+  },
+];
+
 const SESSION_COOKIE_NAMES = [
   "__Secure-better-auth.session_token",
   "better-auth.session_token",
@@ -153,6 +205,9 @@ export const ABUSE_MATCHER = [
   "/api/connect",
   "/api/auth",
   "/api/auth/:path*",
+  "/api/v1/:path*",
+  "/widget",
+  "/api/widget",
 ] as const;
 
 export class MemoryRateLimitStore implements RateLimitStore {
@@ -313,6 +368,8 @@ export function abuseSurface(pathname: string): AbuseSurface | null {
     return "oauth-mcp";
   }
   if (path === "/connect" || path === "/api/connect") return "connect";
+  if (path === "/widget" || path === "/api/widget") return "widget-manage";
+  if (path === "/api/v1" || path.startsWith("/api/v1/")) return "widget";
   return null;
 }
 
@@ -385,6 +442,12 @@ function limitsForSurface(
       return method === "GET" || method === "HEAD"
         ? CONNECT_READ_LIMITS
         : CONNECT_WRITE_LIMITS;
+    case "widget":
+      return WIDGET_LIMITS;
+    case "widget-manage":
+      return method === "GET" || method === "HEAD"
+        ? WIDGET_MANAGE_READ_LIMITS
+        : WIDGET_MANAGE_WRITE_LIMITS;
     case "auth":
       return AUTH_LIMITS;
     case "auth-anonymous":
@@ -438,6 +501,12 @@ function credentialForRequest(
     case "auth":
     case "auth-anonymous":
     case "auth-register":
+      return sessionOrBearer(headers);
+    case "widget": {
+      const bearer = bearerToken(headers.get("authorization"));
+      return bearer ? `bearer:${bearer}` : null;
+    }
+    case "widget-manage":
       return sessionOrBearer(headers);
     default: {
       const unhandled: never = surface;

@@ -12,6 +12,11 @@ import {
   searchLibrary,
 } from "./library.js";
 import { fetchOpenLibraryBook } from "./open-library.js";
+import {
+  DEFAULT_HOSTED_URL,
+  widgetSnippets,
+  type WidgetSnippetOptions,
+} from "./snippets.js";
 import type { Book, Library } from "./types.js";
 
 export interface GoodreadsLibraryConfig {
@@ -20,6 +25,8 @@ export interface GoodreadsLibraryConfig {
   /** Parsed Goodreads library export. When set, RSS failures fall back to it. */
   books?: readonly Book[];
   fetch?: typeof globalThis.fetch;
+  /** Origin used when building embed snippets. */
+  hostedBaseUrl?: string;
 }
 
 export class GoodreadsRssLibraryService {
@@ -27,6 +34,7 @@ export class GoodreadsRssLibraryService {
   readonly #rssKey: string | undefined;
   readonly #imported: Book[] | undefined;
   readonly #fetch: typeof globalThis.fetch | undefined;
+  readonly #hostedBaseUrl: string;
   readonly #cache = new Map<string, Promise<Book[]>>();
 
   constructor(config: GoodreadsLibraryConfig) {
@@ -34,6 +42,7 @@ export class GoodreadsRssLibraryService {
     this.#rssKey = config.rssKey;
     this.#imported = config.books ? [...config.books] : undefined;
     this.#fetch = config.fetch;
+    this.#hostedBaseUrl = config.hostedBaseUrl ?? DEFAULT_HOSTED_URL;
   }
 
   async #liveBooks(shelf?: string): Promise<Book[]> {
@@ -101,6 +110,19 @@ export class GoodreadsRssLibraryService {
 
   async searchLibrary(query: string, limit: number): Promise<Book[]> {
     return searchLibrary(await this.#library(), query, limit);
+  }
+
+  async getWidgetSnippet(input: WidgetSnippetOptions = {}) {
+    // Embeds are served by the hosted widget API, which needs a widget id from
+    // /connect. The snippets carry a placeholder and a nextStep explaining it.
+    return widgetSnippets({
+      baseUrl: this.#hostedBaseUrl,
+      shelf: input.shelf ?? "currently-reading",
+      ...(input.layout ? { layout: input.layout } : {}),
+      ...(input.theme ? { theme: input.theme } : {}),
+      limit: input.limit ?? 6,
+      showStats: true,
+    });
   }
 
   async getBook(lookup: { isbn?: string; title?: string }) {

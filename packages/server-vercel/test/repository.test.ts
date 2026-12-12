@@ -24,10 +24,10 @@ describe("book import SQL", () => {
     const sql = goodreadsBookInsertSql(2);
     expect(sql.match(/INSERT INTO goodreads_books/g)).toHaveLength(1);
     expect(sql).toContain(
-      "($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::text[])",
+      "($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::text[])",
     );
     expect(sql).toContain(
-      "($15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28::text[])",
+      "($19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36::text[])",
     );
     expect(sql.match(/ON CONFLICT/g)).toHaveLength(1);
     expect(() => goodreadsBookInsertSql(101)).toThrow();
@@ -286,6 +286,36 @@ describe("Postgres library repository", () => {
     ).resolves.toMatchObject({ rows: [{ userId: "auth-2" }] });
   });
 
+  it("round-trips cover and publication metadata", async () => {
+    await repository.saveProfile(
+      "auth-1",
+      "42",
+      "https://www.goodreads.com/user/show/42",
+    );
+    await repository.importBooks("auth-1", [
+      {
+        goodreadsId: "77",
+        title: "Covered",
+        author: "Ada",
+        shelf: "read",
+        source: "rss",
+        coverUrl: "https://i.gr-assets.com/images/cover.jpg",
+        goodreadsUrl: "https://www.goodreads.com/book/show/77",
+        pages: 320,
+        yearPublished: 2019,
+      },
+    ]);
+
+    const [listed] = await repository.list("auth-1", "read", 10);
+    expect(listed).toMatchObject({
+      title: "Covered",
+      coverUrl: "https://i.gr-assets.com/images/cover.jpg",
+      goodreadsUrl: "https://www.goodreads.com/book/show/77",
+      pages: 320,
+      yearPublished: 2019,
+    });
+  });
+
   it("purges unused anonymous users, idle clients, and expired counters", async () => {
     const old = hoursAgo(24 * 30);
     const fresh = new Date();
@@ -391,6 +421,91 @@ describe("Postgres library repository", () => {
         `SELECT COUNT(*)::int AS count FROM abuse_rate_limits WHERE bucket = 'current'`,
       ),
     ).resolves.toBe(1);
+  });
+});
+
+describe("widget configurations", () => {
+  let pool: PGlite;
+  let repository: LibraryRepository;
+
+  beforeEach(async () => {
+    const opened = await createTestDatabase();
+    pool = opened.pg;
+    repository = new LibraryRepository(opened.db);
+    await repository.saveProfile(
+      "auth-1",
+      "42",
+      "https://www.goodreads.com/user/show/42",
+    );
+    await repository.saveProfile(
+      "auth-2",
+      "43",
+      "https://www.goodreads.com/user/show/43",
+    );
+  });
+
+  it("creates a disabled, opaque widget and enables it explicitly", async () => {
+    const widget = await repository.createWidget("auth-1", {
+      allowedShelves: ["read"],
+      defaultTheme: "dark",
+    });
+
+    expect(widget.widgetId).toMatch(/^w_[A-Za-z0-9_-]{24}$/);
+    expect(widget.enabled).toBe(false);
+    expect(widget.allowedShelves).toEqual(["read"]);
+    expect(widget.defaultTheme).toBe("dark");
+    expect(widget.showReviews).toBe(false);
+    await expect(
+      repository.enabledWidgetWithProfile(widget.widgetId),
+    ).resolves.toBeNull();
+
+    const enabled = await repository.updateWidget("auth-1", widget.widgetId, {
+      enabled: true,
+      allowedShelves: ["read", "to-read"],
+    });
+    expect(enabled).toMatchObject({
+      enabled: true,
+      allowedShelves: ["read", "to-read"],
+    });
+
+    const published = await repository.enabledWidgetWithProfile(
+      widget.widgetId,
+    );
+    expect(published).toMatchObject({
+      widgetId: widget.widgetId,
+      goodreadsUserId: "42",
+      profileUrl: "https://www.goodreads.com/user/show/42",
+    });
+    expect(published).not.toHaveProperty("encryptedRssKey");
+  });
+
+  it("rotates away the old id and scopes writes to the owner", async () => {
+    const widget = await repository.createWidget("auth-1", { enabled: true });
+
+    await expect(
+      repository.updateWidget("auth-2", widget.widgetId, { enabled: false }),
+    ).resolves.toBeNull();
+
+    const rotated = await repository.rotateWidget("auth-1", widget.widgetId);
+    expect(rotated?.widgetId).toBeTruthy();
+    expect(rotated?.widgetId).not.toBe(widget.widgetId);
+    await expect(
+      repository.enabledWidgetWithProfile(widget.widgetId),
+    ).resolves.toBeNull();
+    await expect(
+      repository.enabledWidgetWithProfile(rotated!.widgetId),
+    ).resolves.toMatchObject({ widgetId: rotated!.widgetId });
+  });
+
+  it("cascades widget deletion with the profile", async () => {
+    await repository.createWidget("auth-1", { enabled: true });
+    expect(await repository.widgetsForUser("auth-1")).toHaveLength(1);
+
+    await repository.deleteUser("auth-1");
+
+    await expect(
+      pool.query("SELECT COUNT(*)::int AS count FROM widget_configs"),
+    ).resolves.toMatchObject({ rows: [{ count: 0 }] });
   });
 });
 

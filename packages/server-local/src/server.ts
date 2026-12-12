@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { WidgetSnippetOptions } from "@organized-chaos/goodreads-mcp-core";
 import { z } from "zod";
 import { errorResult, jsonResult } from "./result.js";
 import { serverVersion } from "./version.js";
@@ -16,6 +17,7 @@ export interface LibraryTools {
   readingStats(year?: number): Promise<unknown>;
   searchLibrary(query: string, limit: number): Promise<unknown>;
   getBook(lookup: { isbn?: string; title?: string }): Promise<unknown>;
+  getWidgetSnippet(input: WidgetSnippetOptions): Promise<unknown>;
 }
 
 const limit = z
@@ -229,9 +231,145 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
     },
   );
 
+  server.registerTool(
+    "get_widget_snippet",
+    {
+      title: "Get a bookshelf widget",
+      description:
+        "Return copy-paste embeds for the connected library: a script tag, a React component, a GitHub README SVG card, and the JSON API URL.",
+      inputSchema: {
+        shelf: shelfInput.optional(),
+        layout: z
+          .enum(["shelf", "grid", "strip", "currently-reading"])
+          .optional()
+          .describe("Widget layout"),
+        theme: z
+          .enum(["editorial", "dark", "minimal", "spines"])
+          .optional()
+          .describe("Widget theme"),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe("Books to show (1–100)"),
+      },
+    },
+    async (input) => {
+      try {
+        return jsonResult(await library.getWidgetSnippet(input));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  return server;
+}
+
+export function registerPrompts<T extends Pick<McpServer, "registerPrompt">>(
+  server: T,
+): T {
+  server.registerPrompt(
+    "what_to_read_next",
+    {
+      title: "What should I read next?",
+      description:
+        "Recommend books from the reader's own to-read shelf, grounded in their ratings and authors.",
+      argsSchema: {
+        limit: z.number().int().min(1).max(10).optional(),
+      },
+    },
+    ({ limit }) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: `Use get_currently_reading, get_recently_read, get_reading_list on "to-read", and reading_stats. Recommend ${limit ?? 3} books from my own to-read shelf using only my ratings, authors, and shelves. For each pick, give one line of evidence from the data. Do not recommend books that are not in my library.`,
+          },
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    "reading_year_in_review",
+    {
+      title: "Reading year in review",
+      description:
+        "Turn the year's reading into a shareable brief, then add observations the numbers support.",
+      argsSchema: {
+        year: z.number().int().min(1000).max(9999).optional(),
+      },
+    },
+    ({ year }) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: `Call reading_brief${year ? ` for ${year}` : ""} and reading_stats${
+              year ? ` for ${year}` : ""
+            }. Present the brief as written, then add at most three observations that are directly supported by the returned numbers. Do not invent themes.`,
+          },
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    "five_star_patterns",
+    {
+      title: "What do my five-star books have in common?",
+      description:
+        "Group five-star books by author, shelf, and era without inventing themes.",
+    },
+    () => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: "Use search_library and get_reading_list to gather my five-star books. Group them by author, recurring shelves, and publication era. Report only patterns the returned data supports, and name the books behind each pattern.",
+          },
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    "website_bookshelf_widget",
+    {
+      title: "Put my shelf on my website",
+      description:
+        "Generate the embed for a personal site, blog, or GitHub profile README.",
+      argsSchema: {
+        shelf: z.string().max(64).optional(),
+        theme: z.enum(["editorial", "dark", "minimal", "spines"]).optional(),
+      },
+    },
+    ({ shelf, theme }) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: `Call get_widget_snippet${shelf ? ` with shelf "${shelf}"` : ""}${
+              theme ? ` and theme "${theme}"` : ""
+            }. Show me the HTML, React, README SVG, and JSON API options, and tell me exactly where to paste each one. Explain that private shelves need the hosted widget id.`,
+          },
+        },
+      ],
+    }),
+  );
+
   return server;
 }
 
 export function createServer(library: LibraryTools): McpServer {
-  return registerTools(new McpServer(serverImplementation()), library);
+  return registerPrompts(
+    registerTools(new McpServer(serverImplementation()), library),
+  );
 }

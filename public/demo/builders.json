@@ -1,0 +1,73 @@
+{
+  "name": "The builder's shelf",
+  "blurb": "Company building, craft, and the long game.",
+  "books": [
+    {
+      "title": "First Principles, Slowly",
+      "author": "Ada Kwon",
+      "shelf": "currently-reading",
+      "pages": 256,
+      "averageRating": 4.4,
+      "dateStarted": "2026-11-30"
+    },
+    {
+      "title": "The Allocator's Notebook",
+      "author": "Ben Okafor",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 300,
+      "averageRating": 4.5,
+      "dateRead": "2026-10-21"
+    },
+    {
+      "title": "Taste and Judgment",
+      "author": "Ada Kwon",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 240,
+      "averageRating": 4.2,
+      "dateRead": "2026-08-08"
+    },
+    {
+      "title": "Compounding",
+      "author": "Ben Okafor",
+      "shelf": "read",
+      "rating": 5,
+      "pages": 288,
+      "averageRating": 4.4,
+      "dateRead": "2026-06-02"
+    },
+    {
+      "title": "The Unfinished Product",
+      "author": "Lior Ben-Ami",
+      "shelf": "read",
+      "rating": 4,
+      "pages": 264,
+      "averageRating": 3.9,
+      "dateRead": "2026-04-16"
+    },
+    {
+      "title": "Small Teams",
+      "author": "Ada Kwon",
+      "shelf": "read",
+      "rating": 4,
+      "pages": 210,
+      "averageRating": 4.0,
+      "dateRead": "2026-02-09"
+    },
+    {
+      "title": "The Next Ten Years",
+      "author": "Imani Rhodes",
+      "shelf": "to-read",
+      "pages": 320,
+      "averageRating": 4.7
+    },
+    {
+      "title": "Craft Over Scale",
+      "author": "Ben Okafor",
+      "shelf": "to-read",
+      "pages": 280,
+      "averageRating": 4.3
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { requestForAuth } from "../src/auth-request.js";
+import { redirectForNavigation, requestForAuth } from "../src/auth-request.js";
 
 const ORIGIN = "https://books.example.com";
 
@@ -43,14 +43,120 @@ describe("requestForAuth", () => {
     expect(url.searchParams.has("authPath")).toBe(false);
   });
 
-  it("leaves a one-segment auth route on its public URL", () => {
+  it("drops the rewrite suffix when the public path already arrived", () => {
     const request = new Request(`${ORIGIN}/api/auth/jwks?authPath=jwks`);
-    expect(requestForAuth(request).url).toBe(request.url);
+    expect(requestForAuth(request).url).toBe(`${ORIGIN}/api/auth/jwks`);
+  });
+
+  it("drops the rewrite suffix from a public authorize URL", () => {
+    const request = new Request(
+      `${ORIGIN}/api/auth/oauth2/authorize?response_type=code&authPath=oauth2%2Fauthorize&client_id=client-1`,
+    );
+    const url = new URL(requestForAuth(request).url);
+    expect(url.pathname).toBe("/api/auth/oauth2/authorize");
+    expect(url.searchParams.has("authPath")).toBe(false);
+    expect(url.searchParams.get("response_type")).toBe("code");
+    expect(url.searchParams.get("client_id")).toBe("client-1");
+  });
+
+  it("returns the same request when no rewrite suffix is present", () => {
+    const request = new Request(`${ORIGIN}/api/auth/oauth2/authorize?a=1`);
+    expect(requestForAuth(request)).toBe(request);
   });
 
   it("maps an empty suffix to the auth base path", () => {
     const request = new Request(`${ORIGIN}/api/auth/[...all]?authPath=`);
     expect(new URL(requestForAuth(request).url).pathname).toBe("/api/auth");
+  });
+});
+
+describe("redirectForNavigation", () => {
+  const AUTHORIZE = `${ORIGIN}/api/auth/oauth2/authorize?client_id=client-1`;
+  const SIGN_IN = "/sign-in?client_id=client-1&sig=invented";
+
+  function redirectJson(): Response {
+    const response = Response.json({ redirect: true, url: SIGN_IN });
+    response.headers.append("set-cookie", "a=1; Path=/; HttpOnly");
+    response.headers.append("set-cookie", "b=2; Path=/; HttpOnly");
+    return response;
+  }
+
+  it("turns a redirect JSON answer to a navigation into a 302", async () => {
+    const request = new Request(AUTHORIZE, {
+      headers: {
+        accept: "application/json",
+        "sec-fetch-mode": "navigate",
+      },
+    });
+    const response = await redirectForNavigation(request, redirectJson());
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(SIGN_IN);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("content-type")).toBe(null);
+    expect(response.headers.getSetCookie()).toEqual([
+      "a=1; Path=/; HttpOnly",
+      "b=2; Path=/; HttpOnly",
+    ]);
+    expect(await response.text()).toBe("");
+  });
+
+  it("redirects when fetch metadata is missing", async () => {
+    const response = await redirectForNavigation(
+      new Request(`${ORIGIN}/api/auth/oauth2/authorize/`),
+      redirectJson(),
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(SIGN_IN);
+  });
+
+  it("leaves the JSON for a CORS fetch", async () => {
+    const original = redirectJson();
+    const response = await redirectForNavigation(
+      new Request(AUTHORIZE, {
+        headers: { accept: "application/json", "sec-fetch-mode": "cors" },
+      }),
+      original,
+    );
+    expect(response).toBe(original);
+    expect(await response.json()).toEqual({ redirect: true, url: SIGN_IN });
+  });
+
+  it("leaves other auth endpoints alone", async () => {
+    for (const path of ["/api/auth/oauth2/continue", "/api/auth/get-session"]) {
+      const original = redirectJson();
+      const response = await redirectForNavigation(
+        new Request(`${ORIGIN}${path}`),
+        original,
+      );
+      expect(response).toBe(original);
+    }
+  });
+
+  it("leaves non-GET authorize requests alone", async () => {
+    const original = redirectJson();
+    const response = await redirectForNavigation(
+      new Request(AUTHORIZE, { method: "POST", body: "{}" }),
+      original,
+    );
+    expect(response).toBe(original);
+  });
+
+  it("leaves JSON that is not a redirect alone", async () => {
+    for (const original of [
+      Response.json({ error: "invalid_request" }, { status: 400 }),
+      Response.json({ redirect: false, url: SIGN_IN }),
+      Response.json({ redirect: true }),
+      new Response("not json", {
+        headers: { "content-type": "application/json" },
+      }),
+      new Response(null, { status: 302, headers: { location: SIGN_IN } }),
+    ]) {
+      const response = await redirectForNavigation(
+        new Request(AUTHORIZE),
+        original,
+      );
+      expect(response).toBe(original);
+    }
   });
 });
 

@@ -1,5 +1,11 @@
+import { randomBytes } from "node:crypto";
 import type { QueryResultRow } from "pg";
-import type { GoodreadsProfile, StoredBook } from "./types.js";
+import type {
+  GoodreadsProfile,
+  StoredBook,
+  WidgetConfig,
+  WidgetUpdate,
+} from "./types.js";
 
 export interface Database {
   query<Row extends QueryResultRow = QueryResultRow>(
@@ -9,7 +15,54 @@ export interface Database {
   transaction?<T>(fn: (db: Database) => Promise<T>): Promise<T>;
 }
 
-const BOOK_COLUMNS = 14;
+const BOOK_COLUMNS = 18;
+
+const WIDGET_FIELDS = `widget_id AS "widgetId",
+  auth_user_id AS "authUserId",
+  enabled,
+  allowed_shelves AS "allowedShelves",
+  show_ratings AS "showRatings",
+  show_reviews AS "showReviews",
+  show_stats AS "showStats",
+  default_theme AS "defaultTheme",
+  default_layout AS "defaultLayout",
+  created_at AS "createdAt",
+  updated_at AS "updatedAt"`;
+
+const WIDGET_FIELDS_JOINED = `w.widget_id AS "widgetId",
+  w.auth_user_id AS "authUserId",
+  w.enabled,
+  w.allowed_shelves AS "allowedShelves",
+  w.show_ratings AS "showRatings",
+  w.show_reviews AS "showReviews",
+  w.show_stats AS "showStats",
+  w.default_theme AS "defaultTheme",
+  w.default_layout AS "defaultLayout",
+  w.created_at AS "createdAt",
+  w.updated_at AS "updatedAt"`;
+
+const WIDGET_SELECT = `SELECT ${WIDGET_FIELDS} FROM widget_configs`;
+
+const WIDGET_UPDATE_COLUMNS: Record<
+  keyof WidgetUpdate,
+  { column: string; array?: boolean }
+> = {
+  enabled: { column: "enabled" },
+  allowedShelves: { column: "allowed_shelves", array: true },
+  showRatings: { column: "show_ratings" },
+  showReviews: { column: "show_reviews" },
+  showStats: { column: "show_stats" },
+  defaultTheme: { column: "default_theme" },
+  defaultLayout: { column: "default_layout" },
+};
+
+/**
+ * A widget id is a bearer capability: anyone who has it can read the shelves
+ * it exposes. Keep it random and opaque, with no account or credential data.
+ */
+export function newWidgetId(): string {
+  return `w_${randomBytes(18).toString("base64url")}`;
+}
 const BOOK_IMPORT_BATCH = 100;
 const MAX_IMPORT_BOOKS = 50_000;
 
@@ -32,14 +85,17 @@ export function goodreadsBookInsertSql(rowCount: number): string {
   });
   return `INSERT INTO goodreads_books
       (auth_user_id, goodreads_id, title, author, isbn, isbn13, shelf,
-       rating, average_rating, date_read, date_added, review, source, shelves)
+       rating, average_rating, date_read, date_added, review, source,
+       cover_url, goodreads_url, pages, year_published, shelves)
      VALUES ${tuples.join(",")}
      ON CONFLICT (auth_user_id, goodreads_id, shelf, source) DO UPDATE SET
        title = EXCLUDED.title, author = EXCLUDED.author,
        isbn = EXCLUDED.isbn, isbn13 = EXCLUDED.isbn13,
        rating = EXCLUDED.rating, average_rating = EXCLUDED.average_rating,
        date_read = EXCLUDED.date_read, date_added = EXCLUDED.date_added,
-       review = EXCLUDED.review, shelves = EXCLUDED.shelves`;
+       review = EXCLUDED.review, cover_url = EXCLUDED.cover_url,
+       goodreads_url = EXCLUDED.goodreads_url, pages = EXCLUDED.pages,
+       year_published = EXCLUDED.year_published, shelves = EXCLUDED.shelves`;
 }
 
 export class LibraryRepository {
@@ -109,7 +165,9 @@ export class LibraryRepository {
     const result = await this.db.query(
       `SELECT title, author, isbn, isbn13, shelf, rating,
         average_rating AS "averageRating", date_read AS "dateRead",
-        date_added AS "dateAdded"
+        date_added AS "dateAdded", cover_url AS "coverUrl",
+        goodreads_url AS "goodreadsUrl", pages,
+        year_published AS "yearPublished"
        FROM goodreads_books WHERE auth_user_id = $1 AND (shelf = $2 OR $2 = ANY(shelves))
        ORDER BY COALESCE(date_read, date_added) DESC NULLS LAST LIMIT $3`,
       [authUserId, shelf, limit],
@@ -120,7 +178,9 @@ export class LibraryRepository {
   async search(authUserId: string, query: string, limit: number) {
     const result = await this.db.query(
       `SELECT title, author, isbn, isbn13, shelf, rating,
-        date_read AS "dateRead"
+        date_read AS "dateRead", cover_url AS "coverUrl",
+        goodreads_url AS "goodreadsUrl", pages,
+        year_published AS "yearPublished"
        FROM goodreads_books
        WHERE auth_user_id = $1 AND (
          title ILIKE $2 OR author ILIKE $2 OR shelf ILIKE $2
@@ -138,13 +198,133 @@ export class LibraryRepository {
   async book(authUserId: string, value: string) {
     const result = await this.db.query(
       `SELECT title, author, isbn, isbn13, shelf, rating,
-        average_rating AS "averageRating", date_read AS "dateRead", review
+        average_rating AS "averageRating", date_read AS "dateRead", review,
+        cover_url AS "coverUrl", goodreads_url AS "goodreadsUrl", pages,
+        year_published AS "yearPublished"
        FROM goodreads_books
        WHERE auth_user_id = $1 AND (isbn = $2 OR isbn13 = $2 OR title ILIKE $3)
        ORDER BY CASE WHEN isbn = $2 OR isbn13 = $2 THEN 0 ELSE 1 END LIMIT 1`,
       [authUserId, value, `%${escapeLike(value)}%`],
     );
     return result.rows[0] ?? null;
+  }
+
+  async createWidget(
+    authUserId: string,
+    options: WidgetUpdate = {},
+  ): Promise<WidgetConfig> {
+    const result = await this.db.query<WidgetConfig>(
+      `INSERT INTO widget_configs
+        (widget_id, auth_user_id, enabled, allowed_shelves, show_ratings,
+         show_reviews, show_stats, default_theme, default_layout)
+       VALUES ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9)
+       RETURNING ${WIDGET_FIELDS}`,
+      [
+        newWidgetId(),
+        authUserId,
+        options.enabled ?? false,
+        options.allowedShelves ?? [],
+        options.showRatings ?? true,
+        options.showReviews ?? false,
+        options.showStats ?? true,
+        options.defaultTheme ?? "editorial",
+        options.defaultLayout ?? "shelf",
+      ],
+    );
+    return result.rows[0]!;
+  }
+
+  async widgetsForUser(authUserId: string): Promise<WidgetConfig[]> {
+    const result = await this.db.query<WidgetConfig>(
+      `${WIDGET_SELECT} WHERE auth_user_id = $1 ORDER BY created_at ASC`,
+      [authUserId],
+    );
+    return result.rows;
+  }
+
+  async widgetForUser(
+    authUserId: string,
+    widgetId: string,
+  ): Promise<WidgetConfig | null> {
+    const result = await this.db.query<WidgetConfig>(
+      `${WIDGET_SELECT} WHERE auth_user_id = $1 AND widget_id = $2`,
+      [authUserId, widgetId],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  /**
+   * Public widget lookup. Disabled widgets are invisible, so revoking one
+   * takes effect without deleting its configuration.
+   */
+  async enabledWidgetWithProfile(
+    widgetId: string,
+  ): Promise<
+    (WidgetConfig & { goodreadsUserId: string; profileUrl: string }) | null
+  > {
+    const result = await this.db.query<
+      WidgetConfig & { goodreadsUserId: string; profileUrl: string }
+    >(
+      `SELECT ${WIDGET_FIELDS_JOINED},
+        p.goodreads_user_id AS "goodreadsUserId",
+        p.profile_url AS "profileUrl"
+       FROM widget_configs w
+       JOIN goodreads_profiles p ON p.auth_user_id = w.auth_user_id
+       WHERE w.widget_id = $1 AND w.enabled = TRUE`,
+      [widgetId],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async updateWidget(
+    authUserId: string,
+    widgetId: string,
+    update: WidgetUpdate,
+  ): Promise<WidgetConfig | null> {
+    const values: unknown[] = [authUserId, widgetId];
+    const sets: string[] = [];
+    for (const key of Object.keys(update) as (keyof WidgetUpdate)[]) {
+      const value = update[key];
+      if (value === undefined) continue;
+      const spec = WIDGET_UPDATE_COLUMNS[key];
+      if (!spec) continue;
+      values.push(value);
+      sets.push(
+        `${spec.column} = $${values.length}${spec.array ? "::text[]" : ""}`,
+      );
+    }
+    if (!sets.length) return this.widgetForUser(authUserId, widgetId);
+    sets.push("updated_at = NOW()");
+    const result = await this.db.query<WidgetConfig>(
+      `UPDATE widget_configs SET ${sets.join(", ")}
+       WHERE auth_user_id = $1 AND widget_id = $2
+       RETURNING ${WIDGET_FIELDS}`,
+      values,
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async rotateWidget(
+    authUserId: string,
+    widgetId: string,
+  ): Promise<WidgetConfig | null> {
+    const result = await this.db.query<WidgetConfig>(
+      `UPDATE widget_configs SET widget_id = $3, updated_at = NOW()
+       WHERE auth_user_id = $1 AND widget_id = $2
+       RETURNING ${WIDGET_FIELDS}`,
+      [authUserId, widgetId, newWidgetId()],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async deleteWidget(authUserId: string, widgetId: string): Promise<boolean> {
+    const result = await this.db.query(
+      `DELETE FROM widget_configs
+       WHERE auth_user_id = $1 AND widget_id = $2
+       RETURNING widget_id`,
+      [authUserId, widgetId],
+    );
+    return result.rows.length > 0;
   }
 
   async stats(authUserId: string, year?: number) {
@@ -398,6 +578,10 @@ function bookValues(authUserId: string, book: StoredBook): unknown[] {
     book.dateAdded ?? null,
     book.review ?? null,
     book.source,
+    book.coverUrl ?? null,
+    book.goodreadsUrl ?? null,
+    book.pages ?? null,
+    book.yearPublished ?? null,
     book.shelves ?? [],
   ];
 }

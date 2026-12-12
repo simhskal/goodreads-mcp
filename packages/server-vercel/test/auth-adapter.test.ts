@@ -153,6 +153,51 @@ describe("Better Auth pg adapter", () => {
     const oauthQuery = pageQuery(signIn);
     expect(oauthQuery, signIn.href).toContain("sig=");
 
+    // Production shape: the public path with the rewrite suffix appended.
+    // A navigation that Better Auth answers with JSON still gets a 302, and
+    // the suffix stays out of the signed sign-in query.
+    const route = await import("../../../api/auth/[...all].js");
+    const publicAuthorize = `https://books.example.com/api/auth/oauth2/authorize?${new URLSearchParams(
+      {
+        response_type: "code",
+        client_id: client.client_id!,
+        redirect_uri: redirectUri,
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        state: "state-2",
+        scope: "openid profile offline_access library:read",
+        resource,
+        authPath: "oauth2/authorize",
+      },
+    )}`;
+    const navigated = await route.GET(
+      new Request(publicAuthorize, {
+        headers: { accept: "application/json", cookie: jar.header() },
+        redirect: "manual",
+      }),
+    );
+    expect(navigated.status, await navigated.clone().text()).toBe(302);
+    const navigatedTo = new URL(
+      navigated.headers.get("location") ?? "",
+      "https://books.example.com",
+    );
+    expect(navigatedTo.pathname).toBe("/sign-in");
+    expect(navigatedTo.search).not.toContain("authPath");
+    const fetched = await route.GET(
+      new Request(publicAuthorize, {
+        headers: {
+          accept: "application/json",
+          "sec-fetch-mode": "cors",
+          cookie: jar.header(),
+        },
+      }),
+    );
+    expect(fetched.status).toBe(200);
+    expect(await fetched.json()).toMatchObject({
+      redirect: true,
+      url: expect.stringContaining("/sign-in?"),
+    });
+
     const anonymous = await callAuth(auth, jar, "/api/auth/sign-in/anonymous", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -165,8 +210,23 @@ describe("Better Auth pg adapter", () => {
     let next = new URL(session.url!, "https://books.example.com");
     if (next.pathname === "/connect") {
       const connect = await import("../../../api/connect.js");
+      const bare = new FormData();
+      bare.set("profile", "42424242");
+      const refused = await connect.POST(
+        new Request(next.href, {
+          method: "POST",
+          headers: { cookie: jar.header() },
+          body: bare,
+        }),
+      );
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({
+        error:
+          "Add your RSS key or upload your library CSV. Goodreads only shares shelves with the key.",
+      });
       const form = new FormData();
       form.set("profile", "42424242");
+      form.set("rss_key", "invented-test-key");
       const saved = await connect.POST(
         new Request(next.href, {
           method: "POST",
