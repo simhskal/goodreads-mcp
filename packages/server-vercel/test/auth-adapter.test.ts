@@ -165,8 +165,23 @@ describe("Better Auth pg adapter", () => {
     let next = new URL(session.url!, "https://books.example.com");
     if (next.pathname === "/connect") {
       const connect = await import("../../../api/connect.js");
+      const bare = new FormData();
+      bare.set("profile", "42424242");
+      const refused = await connect.POST(
+        new Request(next.href, {
+          method: "POST",
+          headers: { cookie: jar.header() },
+          body: bare,
+        }),
+      );
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({
+        error:
+          "Add your RSS key or upload your library CSV. Goodreads only shares shelves with the key.",
+      });
       const form = new FormData();
       form.set("profile", "42424242");
+      form.set("rss_key", "invented-test-key");
       const saved = await connect.POST(
         new Request(next.href, {
           method: "POST",
