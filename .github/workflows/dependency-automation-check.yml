@@ -1,0 +1,31 @@
+name: Dependency automation
+on:
+  pull_request:
+    paths:
+      - ".github/dependabot.y*ml"
+      - ".github/workflows/consolidate-dependabot.yml"
+      - ".github/workflows/dependency-automation-check.yml"
+      - ".github/scripts/**"
+permissions:
+  contents: read
+jobs:
+  validate-automation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install configuration validators
+        run: python -m pip install 'ruamel.yaml==0.19.1' 'jsonschema==4.26.0'
+      - name: Validate configuration and runner
+        run: |
+          python .github/scripts/validate_dependency_automation.py
+          python -m unittest discover -s .github/scripts/tests -p 'test_*.py' -v
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Validate workflow syntax
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck= .github/workflows/consolidate-dependabot.yml .github/workflows/dependency-automation-check.yml

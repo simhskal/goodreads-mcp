@@ -1,0 +1,53 @@
+name: Consolidate Dependabot updates
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull_requests:
+        description: "Optional comma-separated open Dependabot PR numbers; blank selects all eligible PRs"
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: dependency-consolidation-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  consolidate:
+    # workflow_dispatch may target a non-default branch. Only run the trusted
+    # workflow and script checked out from the repository's default branch.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Consolidate eligible updates
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_CONSOLIDATION_TOKEN || github.token }}
+          SELECTED_PULL_REQUESTS: ${{ inputs.pull_requests }}
+        run: python3 .github/scripts/consolidate_dependabot.py
+      - name: Wait for consolidated PR validation
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_CONSOLIDATION_TOKEN || github.token }}
+        run: |
+          pr="$(gh pr list --head automation/consolidate-dependencies --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr" ]; then
+            echo "No consolidated PR exists because there are no remaining changes to validate."
+            exit 0
+          fi
+          expected="$(git rev-parse HEAD)"
+          gh pr checks "$pr" --watch --interval 20 --fail-fast
+          gh pr view "$pr" --json headRefOid,statusCheckRollup | python3 .github/scripts/verify_dependency_checks.py --expected-head "$expected"
