@@ -138,5 +138,45 @@ class MergeTests(unittest.TestCase):
         return result.stdout.strip()
 
 
+
+    def test_pnpm_deduplicates_inline_empty_snapshot_and_keeps_following_block(self):
+        source = """lockfileVersion: '9.0'
+packages:
+  lodash@4.18.1:
+    resolution: {integrity: sha512-lodash}
+  lodash@4.18.1:
+    resolution: {integrity: sha512-lodash}
+snapshots:
+  lodash@4.18.1: {}
+  lodash@4.18.1: {}
+  nanoid@4.1.0:
+    dependencies:
+      another: 1.0.0
+"""
+        normalized, changed = consolidator.deduplicate_identical_pnpm_entries(source)
+        self.assertTrue(changed)
+        self.assertEqual(normalized.count("  lodash@4.18.1:"), 2)
+        self.assertIn("  nanoid@4.1.0:\n    dependencies:\n      another: 1.0.0", normalized)
+
+    def test_pnpm_blocks_different_inline_snapshot_content(self):
+        source = """lockfileVersion: '9.0'
+snapshots:
+  lodash@4.18.1: {}
+  lodash@4.18.1: { optional: true }
+"""
+        with self.assertRaisesRegex(consolidator.ConsolidationError, "different content"):
+            consolidator.deduplicate_identical_pnpm_entries(source)
+
+    def test_pnpm_inline_key_can_contain_npm_alias_colon(self):
+        source = """lockfileVersion: '9.0'
+snapshots:
+  alias@npm:real-package@1.0.0: {}
+  alias@npm:real-package@1.0.0: {}
+"""
+        normalized, changed = consolidator.deduplicate_identical_pnpm_entries(source)
+        self.assertTrue(changed)
+        self.assertEqual(normalized.count("alias@npm:real-package@1.0.0"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

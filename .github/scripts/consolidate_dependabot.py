@@ -297,6 +297,45 @@ def deduplicate_identical_pnpm_entries(text: str) -> tuple[str, bool]:
     """Remove only byte-identical duplicate direct entries in packages/snapshots."""
     lines = text.splitlines(keepends=True)
     remove: set[int] = set()
+
+    def entry_header(line: str) -> tuple[str, str, str] | None:
+        if len(line) - len(line.lstrip()) != 2 or line.lstrip().startswith("#"):
+            return None
+        content = line.strip().rstrip("\r\n")
+        quote: str | None = None
+        colon = -1
+        index = 0
+        while index < len(content):
+            char = content[index]
+            if quote == "'":
+                if char == "'":
+                    if index + 1 < len(content) and content[index + 1] == "'":
+                        index += 2
+                        continue
+                    quote = None
+            elif quote == '"':
+                if char == "\\":
+                    index += 2
+                    continue
+                if char == '"':
+                    quote = None
+            elif char in ("'", '"'):
+                quote = char
+            elif char == ":" and (index + 1 == len(content) or content[index + 1].isspace()):
+                colon = index
+                break
+            index += 1
+        if colon <= 0:
+            return None
+        key = content[:colon].strip()
+        remainder = content[colon + 1 :]
+        # Package/snapshot keys are direct mappings whose values are either
+        # indented blocks or inline values. Keep inline entries visible as
+        # boundaries, but auto-remove only the exact empty-map form.
+        if not key:
+            return None
+        return key, remainder.strip(), line.rstrip("\r\n")
+
     index = 0
     while index < len(lines):
         section = lines[index].strip()
@@ -307,31 +346,44 @@ def deduplicate_identical_pnpm_entries(text: str) -> tuple[str, bool]:
                 if current.strip() and len(current) - len(current.lstrip()) == 0:
                     break
                 section_end += 1
-            blocks: dict[str, tuple[int, int, str]] = {}
+            blocks: dict[str, tuple[int, int, str, str, bool]] = {}
             cursor = index + 1
             while cursor < section_end:
                 line = lines[cursor]
-                indent = len(line) - len(line.lstrip())
-                if indent != 2 or not line.rstrip().endswith(":") or line.lstrip().startswith("#"):
+                parsed_header = entry_header(line)
+                if parsed_header is None:
                     cursor += 1
                     continue
-                key = line.strip()[:-1]
+                key, inline_value, header = parsed_header
+                is_inline = bool(inline_value and not inline_value.startswith("#"))
                 end = cursor + 1
                 while end < section_end:
                     child = lines[end]
-                    child_indent = len(child) - len(child.lstrip())
-                    if child.strip() and child_indent == 2 and child.rstrip().endswith(":") and not child.lstrip().startswith("#"):
+                    if entry_header(child) is not None:
                         break
                     end += 1
-                header = line.rstrip("\r\n")
                 block = "".join(lines[cursor + 1 : end])
                 if key in blocks:
-                    first_start, first_end, first_header, first_block = blocks[key]
-                    if header != first_header or block != first_block:
+                    first_start, first_end, first_header, first_block, first_inline = blocks[key]
+                    inline_empty_duplicate = (
+                        is_inline
+                        and first_inline
+                        and inline_value == "{}"
+                        and first_header == header
+                        and block == first_block
+                        and not block.strip()
+                    )
+                    block_duplicate = (
+                        not is_inline
+                        and not first_inline
+                        and header == first_header
+                        and block == first_block
+                    )
+                    if not (inline_empty_duplicate or block_duplicate):
                         raise ConsolidationError(f"pnpm {section[:-1]} entry {key!r} is duplicated with different content")
                     remove.update(range(cursor, end))
                 else:
-                    blocks[key] = (cursor, end, header, block)
+                    blocks[key] = (cursor, end, header, block, is_inline)
                 cursor = end
             index = section_end
         else:
