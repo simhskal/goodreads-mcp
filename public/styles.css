@@ -468,19 +468,21 @@ h1 {
   position: relative;
   display: grid;
   align-content: center;
-  gap: 3px;
-  padding: 15px 16px;
-  overflow: hidden;
-  border: 1px solid var(--line);
+  gap: 4px;
+  padding: 15px 18px;
+  border: 1px solid transparent;
   border-radius: 10px;
   text-align: left;
-  background: var(--surface);
-  color: var(--ink);
+  background: transparent;
+  color: var(--muted);
   font-size: 16px;
   font-weight: 400;
   cursor: pointer;
-  isolation: isolate;
-  transition: border-color 180ms ease;
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    color 240ms ease;
 }
 
 .prompt small {
@@ -488,50 +490,58 @@ h1 {
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 10.5px;
   font-weight: 400;
+  transition: color 240ms ease;
 }
 
-/* The fill sits behind the text. A picked question is filled outright; while
-   the demo tours the questions, the fill sweeps across the active one and its
-   leading edge shows how long until the next question. */
-.prompt::before {
+.prompt:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* The active question lifts into a card that matches the answer card. */
+.prompt.is-active {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: 0 12px 24px -20px rgba(31, 37, 55, 0.6);
+  color: var(--ink);
+}
+
+.prompt.is-active small {
+  color: var(--green);
+}
+
+/* While the demo tours the questions, a thin line under the active one fills
+   up; when it is full the next question is shown. */
+.prompt-list.is-touring .prompt.is-active::after {
   position: absolute;
-  inset: 0 auto 0 0;
-  z-index: -1;
-  width: 0;
-  background: color-mix(in srgb, var(--green) 14%, var(--surface));
+  right: 18px;
+  bottom: 9px;
+  left: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--green);
+  transform-origin: left;
+  animation: tour-progress 2s linear forwards;
   content: "";
 }
 
-.prompt:hover,
-.prompt.is-active {
-  border-color: var(--green);
-}
-
-.prompt.is-active::before {
-  width: 100%;
-}
-
-.prompt-list.is-touring .prompt.is-active::before {
-  border-right: 2px solid var(--green);
-  animation: tour-progress 2s linear forwards;
-}
-
-.prompt-list.is-paused .prompt.is-active::before {
+.prompt-list.is-paused .prompt.is-active::after {
   animation-play-state: paused;
 }
 
 @keyframes tour-progress {
   from {
-    width: 0;
+    transform: scaleX(0);
   }
   to {
-    width: 100%;
+    transform: scaleX(1);
   }
 }
 
 .answer-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   height: 420px;
   padding: 20px;
   border: 1px solid var(--line);
