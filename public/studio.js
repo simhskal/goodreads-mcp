@@ -76,13 +76,25 @@ document.querySelectorAll("#studio-code-tabs .tab").forEach((tab) => {
 const backdropButtons = document.querySelectorAll(
   ".backdrop-toggle [data-backdrop]",
 );
+// The backdrop follows the site theme until the reader picks one.
+let backdropPicked = false;
+const setBackdrop = (backdrop) => {
+  stage.dataset.backdrop = backdrop;
+  backdropButtons.forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.backdrop === backdrop);
+  });
+};
 backdropButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    stage.dataset.backdrop = button.dataset.backdrop;
-    backdropButtons.forEach((other) => {
-      other.classList.toggle("is-active", other === button);
-    });
+    backdropPicked = true;
+    setBackdrop(button.dataset.backdrop);
   });
+});
+setBackdrop(
+  document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+);
+document.addEventListener("themechange", (event) => {
+  if (!backdropPicked) setBackdrop(event.detail === "dark" ? "dark" : "light");
 });
 
 window.addEventListener("librarychange", (event) => {
