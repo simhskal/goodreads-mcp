@@ -5,7 +5,7 @@ export function htmlPage(
   status = 200,
 ): Response {
   return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><style>
     :root{color-scheme:light;--ink:#171717;--muted:#68645d;--faint:#918b81;--paper:#f7f4ee;--surface:#fffdfa;--accent:#a23b33;--line:#d9d1c4;--error:#8b1e1e;--green:#3e765f}
     *{box-sizing:border-box}
     body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 ui-sans-serif,-apple-system,'Segoe UI',sans-serif}
