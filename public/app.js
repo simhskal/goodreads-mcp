@@ -131,7 +131,7 @@ function setState({
   state.brief = brief ?? { markdown: briefFor(state.stats) };
   state.toRead = toRead ?? books.filter((book) => book.shelf === "to-read");
   renderPreview();
-  resetAnswer();
+  startTour();
   window.dispatchEvent(
     new CustomEvent("librarychange", {
       detail: {
@@ -253,6 +253,7 @@ function ask(prompt) {
   );
 
   answer.replaceChildren(...answerNodes(prompt));
+  answer.scrollTop = 0;
 }
 
 function answerNodes(prompt) {
@@ -447,8 +448,58 @@ document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => loadDemo(chip.dataset.demo));
 });
 
+// Show the first question as soon as a library loads, then step through the
+// rest every few seconds so visitors see each question's tool calls. Picking a
+// question stops the tour; hovering, focusing, or scrolling away pauses it.
+const TOUR_MS = 5000;
+const tourPrompts = [...document.querySelectorAll(".prompt")].map(
+  (button) => button.dataset.prompt,
+);
+const simulator = $(".simulator");
+const tour = {
+  timer: null,
+  index: 0,
+  picked: false,
+  hovered: false,
+  focused: false,
+  onScreen: true,
+};
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function startTour() {
+  clearInterval(tour.timer);
+  tour.timer = null;
+  if (!state.books.length) {
+    resetAnswer();
+    return;
+  }
+  tour.index = 0;
+  ask(tourPrompts[0]);
+  if (tour.picked || reduceMotion.matches) return;
+  tour.timer = setInterval(() => {
+    if (tour.hovered || tour.focused || !tour.onScreen || document.hidden) {
+      return;
+    }
+    tour.index = (tour.index + 1) % tourPrompts.length;
+    ask(tourPrompts[tour.index]);
+  }, TOUR_MS);
+}
+
+simulator.addEventListener("pointerenter", () => (tour.hovered = true));
+simulator.addEventListener("pointerleave", () => (tour.hovered = false));
+simulator.addEventListener("focusin", () => (tour.focused = true));
+simulator.addEventListener("focusout", () => (tour.focused = false));
+new IntersectionObserver(([entry]) => {
+  tour.onScreen = entry.isIntersecting;
+}).observe(simulator);
+
 document.querySelectorAll(".prompt").forEach((button) => {
-  button.addEventListener("click", () => ask(button.dataset.prompt));
+  button.addEventListener("click", () => {
+    tour.picked = true;
+    clearInterval(tour.timer);
+    tour.timer = null;
+    ask(button.dataset.prompt);
+  });
 });
 
 const CLIENTS = {
