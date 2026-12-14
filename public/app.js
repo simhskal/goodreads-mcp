@@ -449,26 +449,19 @@ document.querySelectorAll(".chip").forEach((chip) => {
 });
 
 // Show the first question as soon as a library loads, then step through the
-// rest every few seconds so visitors see each question's tool calls. Picking a
-// question stops the tour; hovering, focusing, or scrolling away pauses it.
-const TOUR_MS = 5000;
-const tourPrompts = [...document.querySelectorAll(".prompt")].map(
+// rest so visitors see each question's tool calls. A bar fills across the
+// active question; when its animation ends the next question is shown, so the
+// bar and the timing can't drift apart. Picking a question stops the tour;
+// hovering, focusing, or scrolling away pauses the bar.
+const promptList = $("#prompt-buttons");
+const tourPrompts = [...promptList.querySelectorAll(".prompt")].map(
   (button) => button.dataset.prompt,
 );
-const simulator = $(".simulator");
-const tour = {
-  timer: null,
-  index: 0,
-  picked: false,
-  hovered: false,
-  focused: false,
-  onScreen: true,
-};
+const tour = { index: 0, picked: false, hovered: false, focused: false };
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function startTour() {
-  clearInterval(tour.timer);
-  tour.timer = null;
+  promptList.classList.remove("is-touring");
   if (!state.books.length) {
     resetAnswer();
     return;
@@ -476,28 +469,52 @@ function startTour() {
   tour.index = 0;
   ask(tourPrompts[0]);
   if (tour.picked || reduceMotion.matches) return;
-  tour.timer = setInterval(() => {
-    if (tour.hovered || tour.focused || !tour.onScreen || document.hidden) {
-      return;
-    }
-    tour.index = (tour.index + 1) % tourPrompts.length;
-    ask(tourPrompts[tour.index]);
-  }, TOUR_MS);
+  void promptList.offsetWidth; // restart the bar if the first was already active
+  promptList.classList.add("is-touring");
 }
 
-simulator.addEventListener("pointerenter", () => (tour.hovered = true));
-simulator.addEventListener("pointerleave", () => (tour.hovered = false));
-simulator.addEventListener("focusin", () => (tour.focused = true));
-simulator.addEventListener("focusout", () => (tour.focused = false));
-new IntersectionObserver(([entry]) => {
-  tour.onScreen = entry.isIntersecting;
-}).observe(simulator);
+function updateTourPause(onScreen = !promptList.classList.contains("is-away")) {
+  promptList.classList.toggle("is-away", !onScreen);
+  promptList.classList.toggle(
+    "is-paused",
+    tour.hovered || tour.focused || !onScreen,
+  );
+}
 
-document.querySelectorAll(".prompt").forEach((button) => {
+promptList.addEventListener("animationend", (event) => {
+  if (
+    event.animationName !== "tour-progress" ||
+    !promptList.classList.contains("is-touring")
+  ) {
+    return;
+  }
+  tour.index = (tour.index + 1) % tourPrompts.length;
+  ask(tourPrompts[tour.index]);
+});
+promptList.addEventListener("pointerenter", () => {
+  tour.hovered = true;
+  updateTourPause();
+});
+promptList.addEventListener("pointerleave", () => {
+  tour.hovered = false;
+  updateTourPause();
+});
+promptList.addEventListener("focusin", () => {
+  tour.focused = true;
+  updateTourPause();
+});
+promptList.addEventListener("focusout", () => {
+  tour.focused = false;
+  updateTourPause();
+});
+new IntersectionObserver(([entry]) => {
+  updateTourPause(entry.isIntersecting);
+}).observe(promptList);
+
+promptList.querySelectorAll(".prompt").forEach((button) => {
   button.addEventListener("click", () => {
     tour.picked = true;
-    clearInterval(tour.timer);
-    tour.timer = null;
+    promptList.classList.remove("is-touring");
     ask(button.dataset.prompt);
   });
 });

@@ -455,18 +455,22 @@ h1 {
   display: grid;
   grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
   gap: 18px;
-  align-items: start;
 }
 
 .prompt-list {
   display: grid;
+  grid-auto-rows: 1fr;
   gap: 9px;
+  height: 100%;
 }
 
 .prompt {
+  position: relative;
   display: grid;
+  align-content: center;
   gap: 3px;
   padding: 15px 16px;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 10px;
   text-align: left;
@@ -475,6 +479,8 @@ h1 {
   font-size: 16px;
   font-weight: 400;
   cursor: pointer;
+  isolation: isolate;
+  transition: border-color 180ms ease;
 }
 
 .prompt small {
@@ -484,10 +490,43 @@ h1 {
   font-weight: 400;
 }
 
+/* The fill sits behind the text. A picked question is filled outright; while
+   the demo tours the questions, the fill sweeps across the active one and its
+   leading edge shows how long until the next question. */
+.prompt::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: 0;
+  background: color-mix(in srgb, var(--green) 14%, var(--surface));
+  content: "";
+}
+
 .prompt:hover,
 .prompt.is-active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-soft) inset;
+  border-color: var(--green);
+}
+
+.prompt.is-active::before {
+  width: 100%;
+}
+
+.prompt-list.is-touring .prompt.is-active::before {
+  border-right: 2px solid var(--green);
+  animation: tour-progress 2s linear forwards;
+}
+
+.prompt-list.is-paused .prompt.is-active::before {
+  animation-play-state: paused;
+}
+
+@keyframes tour-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
 }
 
 .answer-card {
