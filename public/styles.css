@@ -104,6 +104,23 @@ body {
 
 a {
   color: inherit;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+.form-note a,
+.studio-note a {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.form-note a:hover,
+.studio-note a:hover {
+  color: var(--ink);
 }
 
 button,
@@ -153,8 +170,11 @@ header {
   font-size: 26px;
   font-weight: 400;
   line-height: 1;
-  text-decoration: none;
   white-space: nowrap;
+}
+
+.brand:hover {
+  color: inherit;
 }
 
 .mark {
@@ -169,18 +189,12 @@ nav {
   font-size: 15px;
 }
 
-nav a {
-  text-decoration: none;
-}
-
 nav a[aria-current="page"] {
   color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  font-weight: 650;
 }
 
-nav a:hover,
-footer a:hover {
+nav a[aria-current="page"]:hover {
   color: var(--accent);
 }
 
@@ -305,13 +319,13 @@ h1 {
   background: var(--night);
   font-size: 15px;
   font-weight: 600;
-  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition: background 120ms ease;
 }
 
 .button:hover {
+  color: var(--surface-warm);
   background: var(--night-dark);
 }
 
@@ -1052,12 +1066,6 @@ h1 {
   margin: 10px 0 0;
   color: var(--muted);
   font-size: 14px;
-}
-
-.studio-note a {
-  color: var(--accent);
-  font-weight: 650;
-  text-decoration: none;
 }
 
 footer {
