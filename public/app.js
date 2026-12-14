@@ -449,28 +449,41 @@ document.querySelectorAll(".chip").forEach((chip) => {
 });
 
 // Show the first question as soon as a library loads, then step through the
-// rest so visitors see each question's tool calls. A bar fills across the
+// rest so visitors see each question's tool calls. A line fills under the
 // active question; when its animation ends the next question is shown, so the
-// bar and the timing can't drift apart. Picking a question stops the tour;
-// hovering, focusing, or scrolling away pauses the bar.
+// line and the timing can't drift apart. Picking a question holds the tour on
+// it until the visitor clicks or tabs elsewhere; hovering, focusing, or
+// scrolling away pauses the line.
 const promptList = $("#prompt-buttons");
 const tourPrompts = [...promptList.querySelectorAll(".prompt")].map(
   (button) => button.dataset.prompt,
 );
-const tour = { index: 0, picked: false, hovered: false, focused: false };
+const tour = { index: 0, held: false, hovered: false, focused: false };
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-function startTour() {
+function runTour() {
   promptList.classList.remove("is-touring");
+  if (tour.held || reduceMotion.matches || !state.books.length) return;
+  void promptList.offsetWidth; // restart the line on the active question
+  promptList.classList.add("is-touring");
+}
+
+function startTour() {
+  tour.held = false;
   if (!state.books.length) {
+    promptList.classList.remove("is-touring");
     resetAnswer();
     return;
   }
   tour.index = 0;
   ask(tourPrompts[0]);
-  if (tour.picked || reduceMotion.matches) return;
-  void promptList.offsetWidth; // restart the bar if the first was already active
-  promptList.classList.add("is-touring");
+  runTour();
+}
+
+function resumeTour() {
+  if (!tour.held) return;
+  tour.held = false;
+  runTour();
 }
 
 function updateTourPause(onScreen = !promptList.classList.contains("is-away")) {
@@ -503,9 +516,15 @@ promptList.addEventListener("focusin", () => {
   tour.focused = true;
   updateTourPause();
 });
-promptList.addEventListener("focusout", () => {
+promptList.addEventListener("focusout", (event) => {
+  if (promptList.contains(event.relatedTarget)) return;
   tour.focused = false;
   updateTourPause();
+  // Tabbing to something else resumes; switching windows (no target) doesn't.
+  if (event.relatedTarget) resumeTour();
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!promptList.contains(event.target)) resumeTour();
 });
 new IntersectionObserver(([entry]) => {
   updateTourPause(entry.isIntersecting);
@@ -513,7 +532,8 @@ new IntersectionObserver(([entry]) => {
 
 promptList.querySelectorAll(".prompt").forEach((button) => {
   button.addEventListener("click", () => {
-    tour.picked = true;
+    tour.held = true;
+    tour.index = tourPrompts.indexOf(button.dataset.prompt);
     promptList.classList.remove("is-touring");
     ask(button.dataset.prompt);
   });
