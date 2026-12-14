@@ -35,7 +35,6 @@ const previewSource = $("#preview-source");
 const formNote = $("#form-note");
 const trace = $("#prompt-trace");
 const answer = $("#prompt-answer");
-const answerLabel = $("#answer-label");
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -226,7 +225,6 @@ function resetAnswer() {
       "Choose a question to see the tool trace and the answer.",
     ),
   );
-  answerLabel.hidden = true;
 }
 
 function ask(prompt) {
@@ -255,7 +253,6 @@ function ask(prompt) {
   );
 
   answer.replaceChildren(...answerNodes(prompt));
-  answerLabel.hidden = false;
 }
 
 function answerNodes(prompt) {
