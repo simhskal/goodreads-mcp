@@ -455,26 +455,34 @@ h1 {
   display: grid;
   grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
   gap: 18px;
-  align-items: start;
 }
 
 .prompt-list {
   display: grid;
+  grid-auto-rows: 1fr;
   gap: 9px;
+  height: 100%;
 }
 
 .prompt {
+  position: relative;
   display: grid;
-  gap: 3px;
-  padding: 15px 16px;
-  border: 1px solid var(--line);
+  align-content: center;
+  gap: 4px;
+  padding: 15px 18px;
+  border: 1px solid transparent;
   border-radius: 10px;
   text-align: left;
-  background: var(--surface);
-  color: var(--ink);
+  background: transparent;
+  color: var(--muted);
   font-size: 16px;
   font-weight: 400;
   cursor: pointer;
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    color 240ms ease;
 }
 
 .prompt small {
@@ -482,17 +490,58 @@ h1 {
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 10.5px;
   font-weight: 400;
+  transition: color 240ms ease;
 }
 
-.prompt:hover,
+.prompt:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* The active question lifts into a card that matches the answer card. */
 .prompt.is-active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-soft) inset;
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: 0 12px 24px -20px rgba(31, 37, 55, 0.6);
+  color: var(--ink);
+}
+
+.prompt.is-active small {
+  color: var(--green);
+}
+
+/* While the demo tours the questions, a thin line under the active one fills
+   up; when it is full the next question is shown. */
+.prompt-list.is-touring .prompt.is-active::after {
+  position: absolute;
+  right: 18px;
+  bottom: 9px;
+  left: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--green);
+  transform-origin: left;
+  animation: tour-progress 2s linear forwards;
+  content: "";
+}
+
+.prompt-list.is-paused .prompt.is-active::after {
+  animation-play-state: paused;
+}
+
+@keyframes tour-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .answer-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   height: 420px;
   padding: 20px;
   border: 1px solid var(--line);

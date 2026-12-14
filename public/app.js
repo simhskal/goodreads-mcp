@@ -131,7 +131,7 @@ function setState({
   state.brief = brief ?? { markdown: briefFor(state.stats) };
   state.toRead = toRead ?? books.filter((book) => book.shelf === "to-read");
   renderPreview();
-  resetAnswer();
+  startTour();
   window.dispatchEvent(
     new CustomEvent("librarychange", {
       detail: {
@@ -253,6 +253,7 @@ function ask(prompt) {
   );
 
   answer.replaceChildren(...answerNodes(prompt));
+  answer.scrollTop = 0;
 }
 
 function answerNodes(prompt) {
@@ -447,8 +448,95 @@ document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => loadDemo(chip.dataset.demo));
 });
 
-document.querySelectorAll(".prompt").forEach((button) => {
-  button.addEventListener("click", () => ask(button.dataset.prompt));
+// Show the first question as soon as a library loads, then step through the
+// rest so visitors see each question's tool calls. A line fills under the
+// active question; when its animation ends the next question is shown, so the
+// line and the timing can't drift apart. Picking a question holds the tour on
+// it until the visitor clicks or tabs elsewhere; hovering, focusing, or
+// scrolling away pauses the line.
+const promptList = $("#prompt-buttons");
+const tourPrompts = [...promptList.querySelectorAll(".prompt")].map(
+  (button) => button.dataset.prompt,
+);
+const tour = { index: 0, held: false, hovered: false, focused: false };
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function runTour() {
+  promptList.classList.remove("is-touring");
+  if (tour.held || reduceMotion.matches || !state.books.length) return;
+  void promptList.offsetWidth; // restart the line on the active question
+  promptList.classList.add("is-touring");
+}
+
+function startTour() {
+  tour.held = false;
+  if (!state.books.length) {
+    promptList.classList.remove("is-touring");
+    resetAnswer();
+    return;
+  }
+  tour.index = 0;
+  ask(tourPrompts[0]);
+  runTour();
+}
+
+function resumeTour() {
+  if (!tour.held) return;
+  tour.held = false;
+  runTour();
+}
+
+function updateTourPause(onScreen = !promptList.classList.contains("is-away")) {
+  promptList.classList.toggle("is-away", !onScreen);
+  promptList.classList.toggle(
+    "is-paused",
+    tour.hovered || tour.focused || !onScreen,
+  );
+}
+
+promptList.addEventListener("animationend", (event) => {
+  if (
+    event.animationName !== "tour-progress" ||
+    !promptList.classList.contains("is-touring")
+  ) {
+    return;
+  }
+  tour.index = (tour.index + 1) % tourPrompts.length;
+  ask(tourPrompts[tour.index]);
+});
+promptList.addEventListener("pointerenter", () => {
+  tour.hovered = true;
+  updateTourPause();
+});
+promptList.addEventListener("pointerleave", () => {
+  tour.hovered = false;
+  updateTourPause();
+});
+promptList.addEventListener("focusin", () => {
+  tour.focused = true;
+  updateTourPause();
+});
+promptList.addEventListener("focusout", (event) => {
+  if (promptList.contains(event.relatedTarget)) return;
+  tour.focused = false;
+  updateTourPause();
+  // Tabbing to something else resumes; switching windows (no target) doesn't.
+  if (event.relatedTarget) resumeTour();
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!promptList.contains(event.target)) resumeTour();
+});
+new IntersectionObserver(([entry]) => {
+  updateTourPause(entry.isIntersecting);
+}).observe(promptList);
+
+promptList.querySelectorAll(".prompt").forEach((button) => {
+  button.addEventListener("click", () => {
+    tour.held = true;
+    tour.index = tourPrompts.indexOf(button.dataset.prompt);
+    promptList.classList.remove("is-touring");
+    ask(button.dataset.prompt);
+  });
 });
 
 const CLIENTS = {
