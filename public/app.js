@@ -364,7 +364,7 @@ async function loadDemo(key) {
   }
 }
 
-async function loadLive(widgetId) {
+async function loadLive(widgetId, selectedShelf) {
   if (state.busy) return;
   state.busy = true;
   const submit = $("#try-form button");
@@ -372,16 +372,24 @@ async function loadLive(widgetId) {
   setNote("Reading your shared shelves…");
   try {
     // A widget may share only some shelves; each one loads independently.
-    const [read, current, toRead] = await Promise.all([
+    const extraShelf =
+      selectedShelf &&
+      /^[A-Za-z0-9_-]{1,64}$/.test(selectedShelf) &&
+      !["read", "currently-reading", "to-read"].includes(selectedShelf);
+    const [read, current, toRead, extra] = await Promise.all([
       preview(widgetId, "read", 100).catch(() => null),
       preview(widgetId, "currently-reading", 12).catch(() => null),
       preview(widgetId, "to-read", 20).catch(() => null),
+      extraShelf
+        ? preview(widgetId, selectedShelf, 20).catch(() => null)
+        : null,
     ]);
-    if (!read && !current && !toRead) throw new Error("unavailable");
+    if (!read && !current && !toRead && !extra) throw new Error("unavailable");
     const books = [
       ...(current?.books ?? []),
       ...(read?.books ?? []),
       ...(toRead?.books ?? []),
+      ...(!read && !current && !toRead ? (extra?.books ?? []) : []),
     ];
     if (!books.length)
       throw new Error("No books were found on the shelves this widget shares.");
@@ -612,12 +620,12 @@ document.querySelectorAll("[data-copy-target]").forEach((button) => {
   });
 });
 
-loadDemo("systems");
-
 const linkedWidget = parseWidgetId(
   new URLSearchParams(location.search).get("widget") ?? "",
 );
 if (linkedWidget) {
   $("#widget-id").value = linkedWidget;
-  loadLive(linkedWidget);
+  loadLive(linkedWidget, new URLSearchParams(location.search).get("shelf"));
+} else {
+  loadDemo("systems");
 }

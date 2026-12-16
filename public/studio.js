@@ -236,6 +236,11 @@ async function copyText(button, text) {
 }
 
 function syncControls() {
+  if (
+    ![...controls.shelf.options].some((option) => option.value === config.shelf)
+  ) {
+    controls.shelf.add(new Option(config.shelf, config.shelf));
+  }
   controls.shelf.value = config.shelf;
   controls.layout.value = config.layout;
   controls.theme.value = config.theme;
@@ -276,8 +281,8 @@ function syncUrl() {
   params.set("layout", config.layout);
   params.set("theme", config.theme);
   params.set("limit", String(config.limit));
-  if (config.stats) params.set("stats", "1");
-  if (config.badge) params.set("badge", "1");
+  params.set("stats", config.stats ? "1" : "0");
+  params.set("badge", config.badge ? "1" : "0");
   const suffix = location.hash === "#studio" ? "#studio" : "";
   history.replaceState(null, "", `?${params.toString()}${suffix}`);
 }
@@ -285,7 +290,8 @@ function syncUrl() {
 function validate(value) {
   const out = {};
   if (
-    ["currently-reading", "read", "to-read", "favorites"].includes(value.shelf)
+    typeof value.shelf === "string" &&
+    /^[A-Za-z0-9_-]{1,64}$/.test(value.shelf)
   ) {
     out.shelf = value.shelf;
   }
@@ -297,7 +303,10 @@ function validate(value) {
   }
   const limit = Number(value.limit);
   if (Number.isFinite(limit))
-    out.limit = Math.min(Math.max(Math.trunc(limit), 1), 20);
+    out.limit = Math.min(
+      Math.max(Math.trunc(limit), 1),
+      Number(controls.limit.max),
+    );
   if (value.stats === "1" || value.stats === true) out.stats = true;
   if (value.stats === "0" || value.stats === false) out.stats = false;
   if (value.badge === "1" || value.badge === true) out.badge = true;

@@ -72,27 +72,49 @@ To keep the library on your machine, run
 | `get_book`              | Find a library book and enrich ISBN metadata through Open Library |
 | `get_widget_snippet`    | Return embed snippets for a website, React app, or GitHub README  |
 
-The hosted OAuth endpoint (`/oauth/mcp`) adds two account tools.
-`configure_widget` turns your website widget on or off and sets its shelves,
-theme, layout, and whether reviews and stats show; it needs the
-`account:write` scope. `delete_account` is described under privacy below.
+All nine tools and four prompts work over stdio, `/mcp`, and `/oauth/mcp`.
+OAuth connections (including `/mcp` on the shared host) add two account tools
+that require `account:write`. See privacy below for `delete_account`.
+Use `configure_widget` with `enabled: true` to share a widget or
+`enabled: false` to disable it. Pass the `widgetId` returned by
+`get_widget_snippet` to target a specific widget. This is required when
+you have multiple widgets. Treat the ID as a share link.
+
+To add finished books without removing existing shared shelves, use
+`{"enabled":true,"shelfMode":"add","shelves":["read"]}`. To remove shelves,
+confirm the full list and use `shelfMode: "replace"`. An empty replacement
+shares the four default shelves. Omit `shelves` to preserve the current list.
+You can also set `theme`, `layout`, `showStats`, and `showReviews`.
 
 ### Prompts
 
 Clients that support MCP prompts list these as ready-made starting points:
 
-| Prompt                     | Asks for                                                    |
-| -------------------------- | ----------------------------------------------------------- |
-| `what_to_read_next`        | Picks from your to-read shelf, based on your ratings        |
-| `reading_year_in_review`   | A year of reading: totals, highlights, and patterns         |
-| `five_star_patterns`       | What your five-star books have in common                    |
-| `website_bookshelf_widget` | A bookshelf embed for your site, with shelf and theme picks |
+| Prompt                     | Asks for                                                         |
+| -------------------------- | ---------------------------------------------------------------- |
+| `what_to_read_next`        | Picks from your to-read shelf, based on your ratings             |
+| `reading_year_in_review`   | A year of reading: totals, highlights, and patterns              |
+| `five_star_patterns`       | What your five-star books have in common                         |
+| `website_bookshelf_widget` | Check shelves, then generate an embed with your layout and theme |
 
 ## Embed your shelf
 
 Put a live shelf on a website or a GitHub profile. Build one at
 [`/widget`](https://goodreads-mcp-chi.vercel.app/widget), or ask your client
-for `get_widget_snippet`.
+for `get_widget_snippet`. Try `{"shelf":"read","layout":"grid","theme":"dark"}`.
+The tool returns `html`, `react`, `svgMarkdown`,
+and `studioUrl` without changing what you share.
+
+- OAuth uses an enabled widget that shares the requested shelf. For local
+  stdio, set `GOODREADS_WIDGET_ID`. For self-hosted, header-based `/mcp`,
+  pass `X-Goodreads-Widget-ID`. With either of these settings, specify a
+  shared `shelf` because the client cannot infer permissions from the ID.
+  Live embeds also include a `jsonUrl`.
+- Without a widget ID, the snippets link to Goodreads using your public user
+  ID and shelf name. Visitors may need to sign in. A CSV-only connection
+  without either ID gets a template. Follow `nextStep` to enable a live shelf.
+- The `website_bookshelf_widget` prompt asks the client to check `list_shelves`,
+  call `get_widget_snippet`, and ask before changing public sharing.
 
 ```html
 <script

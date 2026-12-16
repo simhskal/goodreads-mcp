@@ -8,10 +8,13 @@ import { decryptCredential } from "./crypto.js";
 import { LibraryRepository } from "./repository.js";
 import { fetchShelf } from "./rss.js";
 import { publicBaseUrl } from "./config.js";
+import { isShelfAllowed, sharedShelves } from "./widget-shelves.js";
 import type { WidgetUpdate } from "./types.js";
 
 export interface ConfigureWidgetInput extends WidgetSnippetOptions {
-  enabled?: boolean;
+  enabled: boolean;
+  widgetId?: string;
+  shelfMode?: "add" | "replace";
   shelves?: string[];
   showReviews?: boolean;
   showStats?: boolean;
@@ -34,15 +37,24 @@ export class StoredLibraryService {
     ];
   }
 
-  async getReadingList(shelf: string, limit: number) {
-    const stored = await this.repository.list(this.authUserId, shelf, limit);
+  async getReadingList(shelf: string, limit: number, includeReviews = false) {
+    const stored = await this.repository.list(
+      this.authUserId,
+      shelf,
+      limit,
+      includeReviews,
+    );
     if (stored.length >= limit) return stored;
     try {
       await this.refreshShelf(shelf);
-      return (await this.repository.list(this.authUserId, shelf, limit)).slice(
-        0,
-        limit,
-      );
+      return (
+        await this.repository.list(
+          this.authUserId,
+          shelf,
+          limit,
+          includeReviews,
+        )
+      ).slice(0, limit);
     } catch (error) {
       if (stored.length) return { books: stored, warning: message(error) };
       throw error;
@@ -97,13 +109,23 @@ export class StoredLibraryService {
   async getWidgetSnippet(input: WidgetSnippetOptions = {}) {
     const profile = await this.repository.profile(this.authUserId);
     if (!profile) {
-      throw new Error("Connect a Goodreads account before creating a widget.");
+      throw new Error("Connect a Goodreads account before using this tool.");
     }
     const widgets = await this.repository.widgetsForUser(this.authUserId);
-    const widget = widgets.find((entry) => entry.enabled) ?? widgets[0];
+    const widget = widgets.find(
+      (entry) =>
+        entry.enabled && (!input.shelf || isShelfAllowed(entry, input.shelf)),
+    );
+    if (!widget && widgets.some((entry) => entry.enabled)) {
+      throw new Error(
+        "This shelf is not shared. Choose a shared shelf or update the widget settings.",
+      );
+    }
     const snippets = widgetSnippets({
       baseUrl: publicBaseUrl(),
-      ...(widget?.enabled ? { widgetId: widget.widgetId } : {}),
+      ...(widget
+        ? { widgetId: widget.widgetId }
+        : { publicUserId: profile.goodreadsUserId }),
       shelf: input.shelf ?? widget?.allowedShelves[0] ?? "currently-reading",
       ...((input.layout ?? widget?.defaultLayout)
         ? { layout: input.layout ?? widget?.defaultLayout }
@@ -114,24 +136,52 @@ export class StoredLibraryService {
       limit: input.limit ?? 6,
       showStats: widget?.showStats ?? true,
     });
-    if (!widget?.enabled) {
-      snippets.nextStep =
-        "Your website widget is off. Run configure_widget with enabled set to true, then ask for the snippet again to get your widget id.";
+    if (!widget && snippets.nextStep) {
+      snippets.nextStep +=
+        " With account:write, you can also use configure_widget with enabled set to true and then request the snippet again.";
     }
-    return snippets;
+    return widget ? { ...snippets, widgetId: widget.widgetId } : snippets;
   }
 
   async configureWidget(input: ConfigureWidgetInput) {
     const profile = await this.repository.profile(this.authUserId);
     if (!profile) {
-      throw new Error(
-        "Connect a Goodreads account before configuring a widget.",
-      );
+      throw new Error("Connect a Goodreads account before using this tool.");
     }
     const widgets = await this.repository.widgetsForUser(this.authUserId);
+    if (!input.widgetId && widgets.length > 1) {
+      throw new Error(
+        "Specify the widgetId to update. This account has multiple widgets.",
+      );
+    }
+    const current = input.widgetId
+      ? widgets.find((widget) => widget.widgetId === input.widgetId)
+      : widgets[0];
+    if (!current && (input.widgetId || !input.enabled)) {
+      throw new Error("No matching widget was found for this account.");
+    }
+    let shelves = input.shelves;
+    if (input.shelfMode === "add") {
+      if (!shelves?.length)
+        throw new Error("Provide at least one shelf to add.");
+      // Never re-enable old shelves by adding to a disabled widget.
+      const existing = current?.enabled ? sharedShelves(current) : [];
+      shelves = [...new Set([...existing, ...shelves])];
+      if (shelves.length > 20)
+        throw new Error("A widget can share at most 20 shelves.");
+    } else if (current?.enabled && shelves && input.shelfMode !== "replace") {
+      const proposed = { allowedShelves: shelves };
+      if (
+        sharedShelves(current).some((shelf) => !isShelfAllowed(proposed, shelf))
+      ) {
+        throw new Error(
+          "This would remove shared shelves. Use shelfMode add to preserve them, or confirm the full list before using replace.",
+        );
+      }
+    }
     const update: WidgetUpdate = {
-      ...(input.enabled === undefined ? {} : { enabled: input.enabled }),
-      ...(input.shelves ? { allowedShelves: input.shelves } : {}),
+      enabled: input.enabled,
+      ...(shelves ? { allowedShelves: shelves } : {}),
       ...(input.showReviews === undefined
         ? {}
         : { showReviews: input.showReviews }),
@@ -139,14 +189,15 @@ export class StoredLibraryService {
       ...(input.theme ? { defaultTheme: input.theme } : {}),
       ...(input.layout ? { defaultLayout: input.layout } : {}),
     };
-    const created = widgets[0]
+    const created = current
       ? await this.repository.updateWidget(
           this.authUserId,
-          widgets[0].widgetId,
+          current.widgetId,
           update,
         )
       : await this.repository.createWidget(this.authUserId, update);
-    if (!created) throw new Error("That widget could not be updated.");
+    if (!created)
+      throw new Error("No matching widget was found for this account.");
     return {
       widgetId: created.widgetId,
       enabled: created.enabled,
@@ -157,7 +208,9 @@ export class StoredLibraryService {
       showStats: created.showStats,
       snippets: widgetSnippets({
         baseUrl: publicBaseUrl(),
-        widgetId: created.widgetId,
+        ...(created.enabled
+          ? { widgetId: created.widgetId }
+          : { publicUserId: profile.goodreadsUserId }),
         shelf: created.allowedShelves[0] ?? "currently-reading",
         layout: created.defaultLayout,
         theme: created.defaultTheme,

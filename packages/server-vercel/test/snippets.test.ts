@@ -20,6 +20,17 @@ describe("widget snippets", () => {
     );
     expect(snippets.react).toContain("<GoodreadsShelf");
     expect(snippets.react).toContain("showStats");
+    const studio = new URL(snippets.studioUrl);
+    expect(studio.hash).toBe("#studio");
+    expect(Object.fromEntries(studio.searchParams)).toEqual({
+      widget: "w_abcdefghijklmnopqrstuvwx",
+      shelf: "read",
+      layout: "grid",
+      theme: "dark",
+      limit: "6",
+      stats: "1",
+      badge: "0",
+    });
     expect(snippets.nextStep).toBeUndefined();
   });
 

@@ -3,6 +3,7 @@ export const DEFAULT_HOSTED_URL = "https://goodreads-mcp-chi.vercel.app";
 export interface WidgetSnippetInput {
   baseUrl: string;
   widgetId?: string;
+  publicUserId?: string;
   shelf?: string;
   layout?: string;
   theme?: string;
@@ -15,9 +16,9 @@ export interface WidgetSnippets {
   html: string;
   react: string;
   svgMarkdown: string;
-  jsonUrl: string;
+  jsonUrl?: string;
   studioUrl: string;
-  /** Present when no widget id exists yet: what the reader does to get one. */
+  /** How to enable a live embed when only a link or template is available. */
   nextStep?: string;
 }
 
@@ -52,8 +53,34 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
     input.widgetId && WIDGET_ID.test(input.widgetId)
       ? input.widgetId
       : undefined;
-  // Goodreads serves shelf RSS only with the owner's feed key, so every embed
-  // goes through a widget id; the key stays encrypted on the hosted server.
+  const studio = new URLSearchParams({
+    ...(widgetId ? { widget: widgetId } : {}),
+    shelf,
+    layout,
+    theme,
+    limit: String(limit),
+    stats: input.showStats ? "1" : "0",
+    badge: input.hideBadge ? "1" : "0",
+  });
+  const studioUrl = `${baseUrl}/?${studio.toString()}#studio`;
+  // A public id can link to Goodreads, but cannot authorize a live feed.
+  if (
+    !input.widgetId &&
+    input.publicUserId &&
+    /^\d{1,20}$/.test(input.publicUserId)
+  ) {
+    const url = `https://www.goodreads.com/review/list/${input.publicUserId}?shelf=${shelf}`;
+    const label = `My ${shelf} shelf on Goodreads`;
+    const link = `<a href="${url}">${label}</a>`;
+    return {
+      html: link,
+      react: link,
+      svgMarkdown: `[![${label}](${baseUrl}/favicon.svg)](${url})`,
+      studioUrl,
+      nextStep: `These links include your Goodreads user id and shelf name. Visitors may need to sign in. For a live shelf, enable a widget at ${baseUrl}/connect and use its widget id.`,
+    };
+  }
+
   const id = widgetId ?? WIDGET_PLACEHOLDER;
   const identity = `widget="${id}"`;
   const flags = [
@@ -102,9 +129,7 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
     react,
     svgMarkdown,
     jsonUrl,
-    studioUrl: widgetId
-      ? `${baseUrl}/?widget=${widgetId}#studio`
-      : `${baseUrl}/#studio`,
+    studioUrl,
     ...(widgetId
       ? {}
       : {

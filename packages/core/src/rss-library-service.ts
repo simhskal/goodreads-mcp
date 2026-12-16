@@ -27,6 +27,7 @@ export interface GoodreadsLibraryConfig {
   fetch?: typeof globalThis.fetch;
   /** Origin used when building embed snippets. */
   hostedBaseUrl?: string;
+  widgetId?: string;
 }
 
 export class GoodreadsRssLibraryService {
@@ -35,6 +36,7 @@ export class GoodreadsRssLibraryService {
   readonly #imported: Book[] | undefined;
   readonly #fetch: typeof globalThis.fetch | undefined;
   readonly #hostedBaseUrl: string;
+  readonly #widgetId: string | undefined;
   readonly #cache = new Map<string, Promise<Book[]>>();
 
   constructor(config: GoodreadsLibraryConfig) {
@@ -43,6 +45,7 @@ export class GoodreadsRssLibraryService {
     this.#imported = config.books ? [...config.books] : undefined;
     this.#fetch = config.fetch;
     this.#hostedBaseUrl = config.hostedBaseUrl ?? DEFAULT_HOSTED_URL;
+    this.#widgetId = config.widgetId;
   }
 
   async #liveBooks(shelf?: string): Promise<Book[]> {
@@ -113,10 +116,16 @@ export class GoodreadsRssLibraryService {
   }
 
   async getWidgetSnippet(input: WidgetSnippetOptions = {}) {
-    // Embeds are served by the hosted widget API, which needs a widget id from
-    // /connect. The snippets carry a placeholder and a nextStep explaining it.
+    // A configured id alone carries no information about the hosted allowlist.
+    if (this.#widgetId && !input.shelf) {
+      throw new Error(
+        "Choose a shared shelf explicitly when using a configured widget ID.",
+      );
+    }
     return widgetSnippets({
       baseUrl: this.#hostedBaseUrl,
+      ...(this.#widgetId ? { widgetId: this.#widgetId } : {}),
+      ...(this.#userId ? { publicUserId: this.#userId } : {}),
       shelf: input.shelf ?? "currently-reading",
       ...(input.layout ? { layout: input.layout } : {}),
       ...(input.theme ? { theme: input.theme } : {}),

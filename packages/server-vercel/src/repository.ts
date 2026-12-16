@@ -161,11 +161,16 @@ export class LibraryRepository {
     return result.rows.map(({ shelf }) => shelf);
   }
 
-  async list(authUserId: string, shelf: string, limit: number) {
+  async list(
+    authUserId: string,
+    shelf: string,
+    limit: number,
+    includeReviews = false,
+  ) {
     const result = await this.db.query(
       `SELECT title, author, isbn, isbn13, shelf, rating,
         average_rating AS "averageRating", date_read AS "dateRead",
-        date_added AS "dateAdded", cover_url AS "coverUrl",
+        date_added AS "dateAdded", ${includeReviews ? "review, " : ""}cover_url AS "coverUrl",
         goodreads_url AS "goodreadsUrl", pages,
         year_published AS "yearPublished"
        FROM goodreads_books WHERE auth_user_id = $1 AND (shelf = $2 OR $2 = ANY(shelves))

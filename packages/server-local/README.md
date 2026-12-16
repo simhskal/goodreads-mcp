@@ -61,6 +61,15 @@ Once connected, try one of these:
 - “Pick three books from my to-read shelf based on my favorite authors.”
 - “Which unfinished series should I return to?”
 
+Clients with MCP prompts can use `what_to_read_next`, `reading_year_in_review`,
+`five_star_patterns`, and `website_bookshelf_widget`. The last prompt checks
+your shelves and calls `get_widget_snippet` for HTML, React, SVG Markdown,
+and a widget studio link. Set `GOODREADS_WIDGET_ID` to the enabled ID from
+[/connect](https://goodreads-mcp-chi.vercel.app/connect) for live embeds.
+When using that setting, supply the shared `shelf` explicitly.
+Without a widget ID, the snippets link to your Goodreads shelf using your
+public ID, or return a setup template if you only use a CSV export.
+
 ## Run the server
 
 The server reads these values from the environment that launches your MCP

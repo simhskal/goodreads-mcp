@@ -43,25 +43,48 @@ describe("RSS shelf names", () => {
 });
 
 describe("GoodreadsRssLibraryService", () => {
-  it("builds widget snippets with a placeholder id and a next step", async () => {
+  it("links to the connected shelf without publishing a feed key", async () => {
     const service = new GoodreadsRssLibraryService({
       userId: "12345",
+      rssKey: "invented-key",
       hostedBaseUrl: "https://example.com",
     });
     const snippets = await service.getWidgetSnippet({
       shelf: "read",
       theme: "dark",
     });
-    expect(snippets.html).toContain('widget="YOUR_WIDGET_ID"');
-    expect(snippets.html).not.toContain("12345");
+    for (const snippet of [
+      snippets.html,
+      snippets.react,
+      snippets.svgMarkdown,
+    ]) {
+      expect(snippet).toContain(
+        "https://www.goodreads.com/review/list/12345?shelf=read",
+      );
+    }
+    expect(JSON.stringify(snippets)).not.toContain("invented-key");
+    expect(snippets.jsonUrl).toBeUndefined();
     expect(snippets.nextStep).toContain("https://example.com/connect");
+  });
+
+  it("prefers an enabled widget id over the public profile", async () => {
+    const service = new GoodreadsRssLibraryService({
+      userId: "12345",
+      widgetId: "w_abcdefghijklmnopqrstuvwx",
+      hostedBaseUrl: "https://example.com",
+    });
+    const snippets = await service.getWidgetSnippet({
+      shelf: "read",
+      theme: "dark",
+    });
+    expect(JSON.stringify(snippets)).not.toContain("12345");
     expect(snippets.html).toContain('shelf="read"');
     expect(snippets.html).toContain('theme="dark"');
     expect(snippets.html).toContain(
       "https://example.com/sdk/v1/goodreads-shelf.js",
     );
     expect(snippets.svgMarkdown).toContain(
-      "/api/v1/card.svg?widget=YOUR_WIDGET_ID",
+      "/api/v1/card.svg?widget=w_abcdefghijklmnopqrstuvwx",
     );
   });
 

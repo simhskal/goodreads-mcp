@@ -62,7 +62,20 @@ export function oauthMcpRoute(auth: GoodreadsAuth, resource: string) {
               description:
                 "Create or update the account's public bookshelf widget: enable it, choose shelves, theme, layout, and whether reviews and stats are shown. Requires the account:write OAuth scope.",
               inputSchema: {
-                enabled: z.boolean().optional(),
+                enabled: z.boolean(),
+                widgetId: z
+                  .string()
+                  .regex(/^w_[A-Za-z0-9_-]{20,64}$/)
+                  .optional()
+                  .describe(
+                    "Target the widgetId returned by get_widget_snippet. Required for multiple widgets.",
+                  ),
+                shelfMode: z
+                  .enum(["add", "replace"])
+                  .optional()
+                  .describe(
+                    "Use add to preserve shared shelves. Only use replace after confirming the full new list and any removals.",
+                  ),
                 shelves: z
                   .array(
                     z
@@ -73,7 +86,7 @@ export function oauthMcpRoute(auth: GoodreadsAuth, resource: string) {
                   .max(20)
                   .optional()
                   .describe(
-                    "Shelves to share; empty shares read, currently-reading, to-read, and favorites",
+                    "Shelves to share. An empty replacement shares read, currently-reading, to-read and favorites. Omit to keep existing settings.",
                   ),
                 theme: z
                   .enum(["editorial", "dark", "minimal", "spines"])
