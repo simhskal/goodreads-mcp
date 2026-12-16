@@ -11,6 +11,7 @@ export async function openLocalLibrary(
   return new GoodreadsRssLibraryService({
     ...(config.userId ? { userId: config.userId } : {}),
     ...(config.rssKey ? { rssKey: config.rssKey } : {}),
+    ...(config.widgetId ? { widgetId: config.widgetId } : {}),
     ...(books ? { books } : {}),
   });
 }

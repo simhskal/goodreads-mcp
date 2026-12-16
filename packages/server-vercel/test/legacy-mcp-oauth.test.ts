@@ -15,6 +15,7 @@ import type {
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { expectCatalog, toolJson } from "../../../test/mcp-catalog.js";
 import type { PoolConfig } from "pg";
 
 const harness = vi.hoisted(() => ({
@@ -250,7 +251,7 @@ describe("legacy /mcp OAuth", () => {
     expect(unsigned.status).toBe(401);
     expect(await unsigned.text()).not.toContain("list_shelves");
 
-    await expectTools(mcp.POST, LEGACY, next.access_token!);
+    await expectTools(mcp.POST, LEGACY, next.access_token!, true);
 
     const oauthJar = new CookieJar();
     const oauthClient = await registerClient(auth, oauthJar, "oauth-probe");
@@ -261,6 +262,7 @@ describe("legacy /mcp OAuth", () => {
       authorizePath({
         clientId: oauthClient,
         resource: OAUTH,
+        readOnly: true,
         challenge: oauthPkce.challenge,
         method: "S256",
       }),
@@ -293,11 +295,7 @@ describe("legacy /mcp OAuth", () => {
       `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/oauth/mcp"`,
     );
 
-    const oauthInitialized = await oauth.POST(
-      mcpRequest(OAUTH, oauthToken.access_token, initializeBody()),
-    );
-    expect(oauthInitialized.status).toBe(200);
-    expect(await oauthInitialized.text()).toContain("goodreads-mcp");
+    await expectTools(oauth.POST, OAUTH, oauthToken.access_token!, false);
   });
 
   it("completes SDK sign-in against /mcp and calls a tool", async () => {
@@ -715,31 +713,21 @@ function authorizePath(input: {
   resource: string;
   challenge?: string;
   method?: string;
+  readOnly?: boolean;
 }): string {
   const params = new URLSearchParams({
     response_type: "code",
     client_id: input.clientId,
     redirect_uri: REDIRECT,
     state: "state-1",
-    scope: "openid profile offline_access library:read account:write",
+    scope: input.readOnly
+      ? "openid profile offline_access library:read"
+      : "openid profile offline_access library:read account:write",
     resource: input.resource,
   });
   if (input.challenge) params.set("code_challenge", input.challenge);
   if (input.method) params.set("code_challenge_method", input.method);
   return `/api/auth/oauth2/authorize?${params}`;
-}
-
-function initializeBody(): string {
-  return JSON.stringify({
-    jsonrpc: "2.0",
-    id: 1,
-    method: "initialize",
-    params: {
-      protocolVersion: "2025-11-25",
-      capabilities: {},
-      clientInfo: { name: "probe", version: "0" },
-    },
-  });
 }
 
 function mcpRequest(url: string, token?: string, body = "{}"): Request {
@@ -755,50 +743,95 @@ async function expectTools(
   post: (request: Request) => Promise<Response>,
   url: string,
   token: string,
+  canWrite: boolean,
 ): Promise<void> {
-  const initialized = await post(mcpRequest(url, token, initializeBody()));
-  const initializedText = await initialized.text();
-  expect(initialized.status, initializedText).toBe(200);
-  const session = initialized.headers.get("mcp-session-id");
-  const headers = new Headers({
-    authorization: `Bearer ${token}`,
-    "content-type": "application/json",
-    accept: "application/json, text/event-stream",
-    "mcp-protocol-version": "2025-11-25",
-  });
-  if (session) headers.set("mcp-session-id", session);
-  const call = async (body: unknown, statuses: number[]) => {
-    const response = await post(
-      new Request(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
+  const client = new Client({ name: "widget-test", version: "1" });
+  try {
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(url), {
+        fetch: (input, init) => post(new Request(input, init)),
+        requestInit: { headers: { authorization: `Bearer ${token}` } },
       }),
     );
-    const text = await response.text();
-    expect(statuses, text).toContain(response.status);
-    return text;
-  };
-  await call(
-    { jsonrpc: "2.0", method: "notifications/initialized" },
-    [200, 202],
-  );
-  const listed = await call(
-    { jsonrpc: "2.0", id: 2, method: "tools/list" },
-    [200],
-  );
-  expect(listed).toContain("list_shelves");
-  const shelves = await call(
-    {
-      jsonrpc: "2.0",
-      id: 3,
-      method: "tools/call",
-      params: { name: "list_shelves", arguments: {} },
-    },
-    [200],
-  );
-  expect(shelves).toContain("to-read");
-  expect(shelves).not.toContain('"isError":true');
+    expect(client.getServerVersion()?.name).toBe("goodreads-mcp");
+    await expectCatalog(client, true);
+    const shelves = await client.callTool({
+      name: "list_shelves",
+      arguments: {},
+    });
+    expect(shelves.isError).not.toBe(true);
+    expect(JSON.stringify(shelves)).toContain("to-read");
+
+    const snippet = async () => {
+      const result = await client.callTool({
+        name: "get_widget_snippet",
+        arguments: {},
+      });
+      expect(result.isError).not.toBe(true);
+      expect(JSON.stringify(result)).not.toContain("invented-test-key");
+      return toolJson(result);
+    };
+    const fallback = await snippet();
+    expect(fallback).toMatchObject({
+      html: expect.stringContaining("/review/list/42424242"),
+    });
+    if (canWrite) {
+      const missingEnabled = await client.callTool({
+        name: "configure_widget",
+        arguments: { shelves: ["read"] },
+      });
+      expect(missingEnabled.isError).toBe(true);
+    }
+    const configured = await client.callTool({
+      name: "configure_widget",
+      arguments: {
+        enabled: true,
+        shelves: ["read"],
+        layout: "grid",
+        theme: "dark",
+        showReviews: true,
+      },
+    });
+    if (!canWrite) {
+      expect(configured.isError).toBe(true);
+      expect(JSON.stringify(configured)).toContain("account:write");
+      expect(await snippet()).toEqual(fallback);
+      return;
+    }
+    const saved = toolJson(configured);
+    expect(saved).toMatchObject({
+      enabled: true,
+      showReviews: true,
+      shelves: ["read"],
+      widgetId: expect.stringMatching(/^w_/),
+    });
+    const live = await snippet();
+    expect(live).toMatchObject({
+      html: expect.stringContaining(
+        `widget="${saved.widgetId}" shelf="read" layout="grid" theme="dark"`,
+      ),
+      react: expect.stringContaining(saved.widgetId),
+      svgMarkdown: expect.stringContaining(saved.widgetId),
+      studioUrl: expect.stringContaining(saved.widgetId),
+    });
+    expect(JSON.stringify(live)).not.toContain("42424242");
+    const unshared = await client.callTool({
+      name: "get_widget_snippet",
+      arguments: { shelf: "private" },
+    });
+    expect(unshared.isError).toBe(true);
+    expect(JSON.stringify(unshared)).toContain("This shelf is not shared");
+    const disabled = await client.callTool({
+      name: "configure_widget",
+      arguments: { enabled: false },
+    });
+    expect(disabled.isError).not.toBe(true);
+    expect(await snippet()).toMatchObject({
+      html: expect.stringContaining("/review/list/42424242"),
+    });
+  } finally {
+    await client.close();
+  }
 }
 
 async function registerClient(

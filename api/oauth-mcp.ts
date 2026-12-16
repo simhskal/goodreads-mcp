@@ -62,7 +62,7 @@ export function oauthMcpRoute(auth: GoodreadsAuth, resource: string) {
               description:
                 "Create or update the account's public bookshelf widget: enable it, choose shelves, theme, layout, and whether reviews and stats are shown. Requires the account:write OAuth scope.",
               inputSchema: {
-                enabled: z.boolean().optional(),
+                enabled: z.boolean(),
                 shelves: z
                   .array(
                     z

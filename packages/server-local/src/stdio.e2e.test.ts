@@ -9,6 +9,7 @@ import {
   StdioClientTransport,
 } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { expectCatalog } from "../../../test/mcp-catalog.js";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../..");
@@ -31,7 +32,12 @@ function toolText(result: TextResult): unknown {
   return JSON.parse(text ?? "");
 }
 
-async function connectServer(command: string, args: string[], cwd: string) {
+async function connectServer(
+  command: string,
+  args: string[],
+  cwd: string,
+  widgetId?: string,
+) {
   const stderr: Buffer[] = [];
   const transport = new StdioClientTransport({
     command,
@@ -41,6 +47,7 @@ async function connectServer(command: string, args: string[], cwd: string) {
     env: {
       ...getDefaultEnvironment(),
       GOODREADS_CSV_PATH: fixturePath,
+      ...(widgetId ? { GOODREADS_WIDGET_ID: widgetId } : {}),
     },
   });
   transport.stderr?.on("data", (chunk: Buffer | string) => {
@@ -71,6 +78,35 @@ describe("built local server", () => {
     );
   }, 120_000);
 
+  it("uses the widget id configured for stdio with an imported library", async () => {
+    const id = "w_abcdefghijklmnopqrstuvwx";
+    const { client } = await connectServer(
+      process.execPath,
+      [join(packageRoot, "dist/index.js")],
+      packageRoot,
+      id,
+    );
+    try {
+      expect(
+        toolText(
+          await client.callTool({
+            name: "get_widget_snippet",
+            arguments: { shelf: "read", layout: "grid" },
+          }),
+        ),
+      ).toMatchObject({
+        html: expect.stringContaining(
+          `widget="${id}" shelf="read" layout="grid"`,
+        ),
+        react: expect.stringContaining(id),
+        studioUrl: expect.stringContaining(id),
+        svgMarkdown: expect.stringContaining(id),
+      });
+    } finally {
+      await client.close();
+    }
+  });
+
   it("answers every tool from the CSV fixture, including an unknown title", async () => {
     const { client, stderr } = await connectServer(
       process.execPath,
@@ -86,27 +122,15 @@ describe("built local server", () => {
         version: version.version,
       });
 
-      const tools = await client.listTools();
-      expect(tools.tools.map((tool) => tool.name).sort()).toEqual([
-        "get_book",
-        "get_currently_reading",
-        "get_reading_list",
-        "get_recently_read",
-        "get_widget_snippet",
-        "list_shelves",
-        "reading_brief",
-        "reading_stats",
-        "search_library",
-      ]);
-
-      const prompts = await client.listPrompts();
-      expect(prompts.prompts.map((prompt) => prompt.name).sort()).toEqual([
-        "five_star_patterns",
-        "reading_year_in_review",
-        "website_bookshelf_widget",
-        "what_to_read_next",
-      ]);
-
+      await expectCatalog(client, false);
+      expect(
+        toolText(
+          await client.callTool({ name: "get_widget_snippet", arguments: {} }),
+        ),
+      ).toMatchObject({
+        html: expect.stringContaining("YOUR_WIDGET_ID"),
+        nextStep: expect.stringContaining("/connect"),
+      });
       expect(
         toolText(
           await client.callTool({ name: "list_shelves", arguments: {} }),

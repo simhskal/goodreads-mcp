@@ -3,7 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { describe, expect, it, vi } from "vitest";
+import { expectCatalog, toolJson } from "../../../test/mcp-catalog.js";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../..");
@@ -40,6 +43,45 @@ const serverJson = JSON.parse(
 ) as ServerJson;
 
 describe("MCP registry metadata", () => {
+  it("serves the stdio catalog and widget handler on stateless /mcp", async () => {
+    vi.stubEnv("DATABASE_URL", undefined);
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", undefined);
+    const client = new Client({ name: "registry-test", version: "1" });
+    try {
+      const { POST } = await import("../../../api/server.js");
+      await client.connect(
+        new StreamableHTTPClientTransport(
+          new URL("https://books.example.com/mcp"),
+          {
+            fetch: (url, init) => POST(new Request(url, init)),
+            requestInit: {
+              headers: {
+                "x-goodreads-user-id": "12345",
+                "x-goodreads-widget-id": "w_abcdefghijklmnopqrstuvwx",
+                "x-goodreads-rss-key": "invented-key",
+              },
+            },
+          },
+        ),
+      );
+      await expectCatalog(client, false);
+      const result = await client.callTool({
+        name: "get_widget_snippet",
+        arguments: { shelf: "read", layout: "strip", theme: "dark" },
+      });
+      expect(result.isError).not.toBe(true);
+      expect(toolJson(result)).toMatchObject({
+        html: expect.stringContaining(
+          'widget="w_abcdefghijklmnopqrstuvwx" shelf="read" layout="strip" theme="dark"',
+        ),
+      });
+      expect(JSON.stringify(result)).not.toMatch(/12345|invented-key/);
+    } finally {
+      await client.close();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("matches the published npm package and hosted endpoint", () => {
     expect(packageJson.mcpName).toBe("io.github.chaosorganized/goodreads-mcp");
     expect(serverJson.name).toBe(packageJson.mcpName);
@@ -63,7 +105,12 @@ describe("MCP registry metadata", () => {
     });
     expect(
       serverJson.packages[0]?.environmentVariables?.map((entry) => entry.name),
-    ).toEqual(["GOODREADS_USER_ID", "GOODREADS_RSS_KEY", "GOODREADS_CSV_PATH"]);
+    ).toEqual([
+      "GOODREADS_USER_ID",
+      "GOODREADS_RSS_KEY",
+      "GOODREADS_CSV_PATH",
+      "GOODREADS_WIDGET_ID",
+    ]);
     expect(serverJson.remotes).toEqual([
       {
         type: "streamable-http",

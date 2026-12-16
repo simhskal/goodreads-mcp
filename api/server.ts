@@ -61,9 +61,11 @@ const route = async (request: Request) => {
 export function statelessLibraryConfig(headers: Pick<Headers, "get">): {
   userId: string;
   rssKey?: string;
+  widgetId?: string;
 } {
   const userId = headers.get("x-goodreads-user-id")?.trim();
   const rssKey = headers.get("x-goodreads-rss-key")?.trim();
+  const widgetId = headers.get("x-goodreads-widget-id")?.trim();
 
   if (!userId) {
     throw new Error(
@@ -83,7 +85,11 @@ export function statelessLibraryConfig(headers: Pick<Headers, "get">): {
     throw new Error("X-Goodreads-RSS-Key is too long.");
   }
 
-  return { userId, ...(rssKey ? { rssKey } : {}) };
+  return {
+    userId,
+    ...(rssKey ? { rssKey } : {}),
+    ...(widgetId ? { widgetId } : {}),
+  };
 }
 
 function readConfig(request: Request, rssKey: string | undefined) {

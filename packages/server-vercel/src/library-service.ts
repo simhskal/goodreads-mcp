@@ -8,10 +8,11 @@ import { decryptCredential } from "./crypto.js";
 import { LibraryRepository } from "./repository.js";
 import { fetchShelf } from "./rss.js";
 import { publicBaseUrl } from "./config.js";
+import { isShelfAllowed } from "./widget-shelves.js";
 import type { WidgetUpdate } from "./types.js";
 
 export interface ConfigureWidgetInput extends WidgetSnippetOptions {
-  enabled?: boolean;
+  enabled: boolean;
   shelves?: string[];
   showReviews?: boolean;
   showStats?: boolean;
@@ -97,13 +98,23 @@ export class StoredLibraryService {
   async getWidgetSnippet(input: WidgetSnippetOptions = {}) {
     const profile = await this.repository.profile(this.authUserId);
     if (!profile) {
-      throw new Error("Connect a Goodreads account before creating a widget.");
+      throw new Error("Connect a Goodreads account before using this tool.");
     }
     const widgets = await this.repository.widgetsForUser(this.authUserId);
-    const widget = widgets.find((entry) => entry.enabled) ?? widgets[0];
+    const widget = widgets.find(
+      (entry) =>
+        entry.enabled && (!input.shelf || isShelfAllowed(entry, input.shelf)),
+    );
+    if (!widget && widgets.some((entry) => entry.enabled)) {
+      throw new Error(
+        "This shelf is not shared. Choose a shared shelf or update the widget settings.",
+      );
+    }
     const snippets = widgetSnippets({
       baseUrl: publicBaseUrl(),
-      ...(widget?.enabled ? { widgetId: widget.widgetId } : {}),
+      ...(widget
+        ? { widgetId: widget.widgetId }
+        : { publicUserId: profile.goodreadsUserId }),
       shelf: input.shelf ?? widget?.allowedShelves[0] ?? "currently-reading",
       ...((input.layout ?? widget?.defaultLayout)
         ? { layout: input.layout ?? widget?.defaultLayout }
@@ -114,9 +125,9 @@ export class StoredLibraryService {
       limit: input.limit ?? 6,
       showStats: widget?.showStats ?? true,
     });
-    if (!widget?.enabled) {
-      snippets.nextStep =
-        "Your website widget is off. Run configure_widget with enabled set to true, then ask for the snippet again to get your widget id.";
+    if (!widget && snippets.nextStep) {
+      snippets.nextStep +=
+        " With account:write, you can also use configure_widget with enabled set to true and then request the snippet again.";
     }
     return snippets;
   }
@@ -124,13 +135,11 @@ export class StoredLibraryService {
   async configureWidget(input: ConfigureWidgetInput) {
     const profile = await this.repository.profile(this.authUserId);
     if (!profile) {
-      throw new Error(
-        "Connect a Goodreads account before configuring a widget.",
-      );
+      throw new Error("Connect a Goodreads account before using this tool.");
     }
     const widgets = await this.repository.widgetsForUser(this.authUserId);
     const update: WidgetUpdate = {
-      ...(input.enabled === undefined ? {} : { enabled: input.enabled }),
+      enabled: input.enabled,
       ...(input.shelves ? { allowedShelves: input.shelves } : {}),
       ...(input.showReviews === undefined
         ? {}
@@ -139,10 +148,11 @@ export class StoredLibraryService {
       ...(input.theme ? { defaultTheme: input.theme } : {}),
       ...(input.layout ? { defaultLayout: input.layout } : {}),
     };
-    const created = widgets[0]
+    const current = widgets.find((widget) => widget.enabled) ?? widgets[0];
+    const created = current
       ? await this.repository.updateWidget(
           this.authUserId,
-          widgets[0].widgetId,
+          current.widgetId,
           update,
         )
       : await this.repository.createWidget(this.authUserId, update);
@@ -157,7 +167,9 @@ export class StoredLibraryService {
       showStats: created.showStats,
       snippets: widgetSnippets({
         baseUrl: publicBaseUrl(),
-        widgetId: created.widgetId,
+        ...(created.enabled
+          ? { widgetId: created.widgetId }
+          : { publicUserId: profile.goodreadsUserId }),
         shelf: created.allowedShelves[0] ?? "currently-reading",
         layout: created.defaultLayout,
         theme: created.defaultTheme,

@@ -40,6 +40,12 @@
           "format": "filepath",
           "isRequired": false,
           "isSecret": false
+        },
+        {
+          "name": "GOODREADS_WIDGET_ID",
+          "description": "Optional enabled widget id from /connect for live bookshelf embeds.",
+          "isRequired": false,
+          "isSecret": false
         }
       ]
     }

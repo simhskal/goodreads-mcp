@@ -6,7 +6,7 @@ import {
 } from "@organized-chaos/goodreads-mcp-core";
 import { LibraryRepository } from "./repository.js";
 import { StoredLibraryService } from "./library-service.js";
-import type { StoredBook, WidgetConfig } from "./types.js";
+import type { StoredBook } from "./types.js";
 
 export const WIDGET_THEMES = [
   "editorial",
@@ -32,17 +32,7 @@ export const WIDGET_LIMIT_MAX = 100;
 export const WIDGET_CACHE_SECONDS = 60;
 export const WIDGET_CACHE_CONTROL = `public, s-maxage=${WIDGET_CACHE_SECONDS}, stale-while-revalidate=${WIDGET_CACHE_SECONDS}`;
 
-/**
- * Shelves a widget shares when its owner has not listed any. A fixed set, so a
- * public widget id can't be used to fetch arbitrary shelves with the owner's
- * key. Matches the shelves the site's widget studio offers.
- */
-export const DEFAULT_WIDGET_SHELVES: readonly string[] = [
-  "read",
-  "currently-reading",
-  "to-read",
-  "favorites",
-];
+export { DEFAULT_WIDGET_SHELVES, isShelfAllowed } from "./widget-shelves.js";
 
 const WIDGET_ID = /^w_[A-Za-z0-9_-]{20,64}$/;
 const SHELF = /^[A-Za-z0-9_-]{1,64}$/;
@@ -139,21 +129,6 @@ export function parseYear(value: string | null): number | undefined {
     throw new WidgetRequestError("year must be four digits.", 400);
   }
   return Number(value);
-}
-
-/**
- * Public requests may only read shelves the owner shares. An empty list means
- * the standard shelves, never "any name": each unknown shelf would otherwise
- * cost an RSS fetch with the owner's key and a cache row.
- */
-export function isShelfAllowed(
-  config: Pick<WidgetConfig, "allowedShelves">,
-  shelf: string,
-): boolean {
-  const shared = config.allowedShelves.length
-    ? config.allowedShelves
-    : DEFAULT_WIDGET_SHELVES;
-  return shared.includes(shelf);
 }
 
 /**

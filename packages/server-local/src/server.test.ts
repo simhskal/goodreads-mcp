@@ -100,7 +100,7 @@ describe("prompts", () => {
     const { server, prompts } = fakeServer();
     registerPrompts(server);
     const result = prompts.get("what_to_read_next")!.callback({
-      limit: 2,
+      limit: "2",
     }) as { messages: Array<{ content: { text: string } }> };
     expect(result.messages[0]!.content.text).toContain("Recommend 2 books");
     expect(result.messages[0]!.content.text).toContain("to-read");

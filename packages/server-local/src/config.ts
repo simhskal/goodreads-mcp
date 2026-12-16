@@ -2,6 +2,7 @@ export interface LocalServerConfig {
   userId?: string;
   rssKey?: string;
   csvPath?: string;
+  widgetId?: string;
 }
 
 const MAX_CSV_PATH_LENGTH = 4_096;
@@ -12,6 +13,7 @@ export function readConfig(
   const userId = env.GOODREADS_USER_ID?.trim();
   const rssKey = env.GOODREADS_RSS_KEY?.trim();
   const csvPath = env.GOODREADS_CSV_PATH?.trim();
+  const widgetId = env.GOODREADS_WIDGET_ID?.trim();
 
   if (!userId && !csvPath) {
     throw new Error("Set GOODREADS_USER_ID or GOODREADS_CSV_PATH.");
@@ -50,5 +52,6 @@ export function readConfig(
     ...(userId ? { userId } : {}),
     ...(rssKey ? { rssKey } : {}),
     ...(csvPath ? { csvPath } : {}),
+    ...(widgetId ? { widgetId } : {}),
   };
 }

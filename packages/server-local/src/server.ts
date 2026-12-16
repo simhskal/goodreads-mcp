@@ -36,6 +36,18 @@ export const shelfInput = z
   .regex(/^[A-Za-z0-9_-]+$/)
   .describe("Shelf slug, such as read, currently-reading, or to-read");
 
+const widgetOptions = {
+  shelf: shelfInput.optional(),
+  layout: z
+    .enum(["shelf", "grid", "strip", "currently-reading"])
+    .optional()
+    .describe("Widget layout"),
+  theme: z
+    .enum(["editorial", "dark", "minimal", "spines"])
+    .optional()
+    .describe("Widget theme"),
+};
+
 export const searchQueryInput = z
   .string()
   .trim()
@@ -236,17 +248,9 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
     {
       title: "Get a bookshelf widget",
       description:
-        "Return copy-paste embeds for the connected library: a script tag, a React component, a GitHub README SVG card, and the JSON API URL.",
+        "Return HTML, React, SVG Markdown and the widget studio URL. An enabled widget gives a live shelf and JSON API. Otherwise return Goodreads links or a setup template with nextStep.",
       inputSchema: {
-        shelf: shelfInput.optional(),
-        layout: z
-          .enum(["shelf", "grid", "strip", "currently-reading"])
-          .optional()
-          .describe("Widget layout"),
-        theme: z
-          .enum(["editorial", "dark", "minimal", "spines"])
-          .optional()
-          .describe("Widget theme"),
+        ...widgetOptions,
         limit: z
           .number()
           .int()
@@ -278,7 +282,10 @@ export function registerPrompts<T extends Pick<McpServer, "registerPrompt">>(
       description:
         "Recommend books from the reader's own to-read shelf, grounded in their ratings and authors.",
       argsSchema: {
-        limit: z.number().int().min(1).max(10).optional(),
+        limit: z
+          .string()
+          .regex(/^(?:[1-9]|10)$/)
+          .optional(),
       },
     },
     ({ limit }) => ({
@@ -301,7 +308,10 @@ export function registerPrompts<T extends Pick<McpServer, "registerPrompt">>(
       description:
         "Turn the year's reading into a shareable brief, then add observations the numbers support.",
       argsSchema: {
-        year: z.number().int().min(1000).max(9999).optional(),
+        year: z
+          .string()
+          .regex(/^[1-9]\d{3}$/)
+          .optional(),
       },
     },
     ({ year }) => ({
@@ -345,20 +355,15 @@ export function registerPrompts<T extends Pick<McpServer, "registerPrompt">>(
       title: "Put my shelf on my website",
       description:
         "Generate the embed for a personal site, blog, or GitHub profile README.",
-      argsSchema: {
-        shelf: z.string().max(64).optional(),
-        theme: z.enum(["editorial", "dark", "minimal", "spines"]).optional(),
-      },
+      argsSchema: widgetOptions,
     },
-    ({ shelf, theme }) => ({
+    ({ shelf, theme, layout }) => ({
       messages: [
         {
           role: "user",
           content: {
             type: "text",
-            text: `Call get_widget_snippet${shelf ? ` with shelf "${shelf}"` : ""}${
-              theme ? ` and theme "${theme}"` : ""
-            }. Show me the HTML, React, README SVG, and JSON API options, and tell me exactly where to paste each one. Explain that private shelves need the hosted widget id.`,
+            text: `Call list_shelves to check my shelves. Use ${shelf ? `shelf "${shelf}"` : 'the "currently-reading" shelf'} if available, otherwise ask me to choose one. Call get_widget_snippet for that shelf${layout ? ` with layout "${layout}"` : ""}${theme ? ` using theme "${theme}"` : ""}. Explain any nextStep or unshared shelf. If a live embed needs configure_widget, ask me to approve the public shelves before changing anything. After approval, if the tool is available, set enabled to true with the agreed shelves and call get_widget_snippet again. Show the returned HTML, React, SVG Markdown and studioUrl, and explain where to paste each snippet.`,
           },
         },
       ],
