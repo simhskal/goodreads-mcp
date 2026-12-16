@@ -104,6 +104,75 @@ describe("Better Auth pg adapter", () => {
     await expectAdvertisedPathsReachAuth(document);
   });
 
+  it("resolves the registered public client on the consent page", async () => {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    vi.resetModules();
+
+    const auth = (await import("../src/auth.js")).getAuth();
+    const jar = new CookieJar();
+    const redirectUri = "http://127.0.0.1:33418/callback";
+    const registered = await callAuth(auth, jar, "/api/auth/oauth2/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        redirect_uris: [redirectUri],
+        client_name: "Shelf Reader",
+        token_endpoint_auth_method: "none",
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+      }),
+    });
+    expect(registered.status, await registered.clone().text()).toBe(201);
+    const client = (await registered.json()) as { client_id?: string };
+    expect(client.client_id).toEqual(expect.any(String));
+
+    const challenge = createHash("sha256")
+      .update(randomBytes(32))
+      .digest("base64url");
+    const authorize = await callAuth(
+      auth,
+      jar,
+      `/api/auth/oauth2/authorize?${new URLSearchParams({
+        response_type: "code",
+        client_id: client.client_id!,
+        redirect_uri: redirectUri,
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        state: "state-consent",
+        scope: "library:read",
+        resource: "https://books.example.com/oauth/mcp",
+      })}`,
+    );
+    expect(authorize.status, await authorize.clone().text()).toBe(302);
+    const signIn = new URL(
+      authorize.headers.get("location") ?? "",
+      "https://books.example.com",
+    );
+    expect(signIn.pathname).toBe("/sign-in");
+    const signedQuery = pageQuery(signIn);
+    expect(signedQuery).toContain("sig=");
+
+    const anonymous = await callAuth(auth, jar, "/api/auth/sign-in/anonymous", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ oauth_query: signedQuery }),
+    });
+    expect(anonymous.status, await anonymous.clone().text()).toBe(200);
+
+    const consent = await import("../../../api/consent.js");
+    const page = await consent.GET(
+      new Request(`https://books.example.com/consent?${signedQuery}`, {
+        headers: { cookie: jar.header() },
+      }),
+    );
+    const html = await page.text();
+    expect(page.status, html).toBe(200);
+    expect(html).toContain("Allow Shelf Reader to use your Goodreads library?");
+    expect(html).toContain("127.0.0.1:33418 (this computer)");
+    expect(html).toContain('id="approve"');
+    expect(html).not.toContain("Could not authorize");
+  });
+
   it("completes dynamic registration, PKCE, and an authenticated MCP initialize", async () => {
     for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
     vi.resetModules();
