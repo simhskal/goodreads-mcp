@@ -6,6 +6,7 @@
   "scripts": {
     "pretypecheck": "pnpm --filter @organized-chaos/goodreads-mcp-core build",
     "typecheck": "tsc --noEmit",
+    "build": "tsx scripts/typecheck-build.ts",
     "test": "vitest run",
     "migrate": "tsx src/migrate-cli.ts"
   },
