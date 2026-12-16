@@ -248,7 +248,7 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
     {
       title: "Get a bookshelf widget",
       description:
-        "Return HTML, React, SVG Markdown and the widget studio URL. An enabled widget gives a live shelf and JSON API. Otherwise return Goodreads links or a setup template with nextStep.",
+        "Return HTML, React, SVG Markdown and the widget studio URL. Supply a shared shelf for a manually configured widget ID. OAuth selects an enabled widget and returns its widgetId. Without a widget, return Goodreads links or a setup template with nextStep.",
       inputSchema: {
         ...widgetOptions,
         limit: z
@@ -363,7 +363,13 @@ export function registerPrompts<T extends Pick<McpServer, "registerPrompt">>(
           role: "user",
           content: {
             type: "text",
-            text: `Call list_shelves to check my shelves. Use ${shelf ? `shelf "${shelf}"` : 'the "currently-reading" shelf'} if available, otherwise ask me to choose one. Call get_widget_snippet for that shelf${layout ? ` with layout "${layout}"` : ""}${theme ? ` using theme "${theme}"` : ""}. Explain any nextStep or unshared shelf. If a live embed needs configure_widget, ask me to approve the public shelves before changing anything. After approval, if the tool is available, set enabled to true with the agreed shelves and call get_widget_snippet again. Show the returned HTML, React, SVG Markdown and studioUrl, and explain where to paste each snippet.`,
+            text: [
+              `Call list_shelves to check my shelves. Use ${shelf ? `shelf "${shelf}"` : 'the "currently-reading" shelf'} if available, otherwise ask me to choose one.`,
+              `Call get_widget_snippet for that shelf${layout ? ` with layout "${layout}"` : ""}${theme ? ` using theme "${theme}"` : ""}.`,
+              "Explain any nextStep or unshared shelf. Ask for explicit approval before sharing anything publicly.",
+              "Only after approval, if needed and available, call configure_widget with enabled true, shelfMode add, showReviews false for a new widget, and only the approved shelves. Preserve existing shelves and never guess a widgetId. If the target is unclear, stop and ask.",
+              "Call get_widget_snippet again after any approved change. Show the returned HTML, React, SVG Markdown and studioUrl, and explain where to paste each snippet.",
+            ].join(" "),
           },
         },
       ],

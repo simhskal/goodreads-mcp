@@ -65,6 +65,14 @@ describe("MCP registry metadata", () => {
         ),
       );
       await expectCatalog(client, false);
+      const missingShelf = await client.callTool({
+        name: "get_widget_snippet",
+        arguments: {},
+      });
+      expect(missingShelf.isError).toBe(true);
+      expect(JSON.stringify(missingShelf)).toContain(
+        "Choose a shared shelf explicitly",
+      );
       const result = await client.callTool({
         name: "get_widget_snippet",
         arguments: { shelf: "read", layout: "strip", theme: "dark" },

@@ -48,6 +48,7 @@ export async function GET(request: Request): Promise<Response> {
       config.authUserId,
       query.shelf,
       query.limit,
+      config.showReviews,
     );
     return widgetJson(
       buildPayload(books, query, {

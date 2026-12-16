@@ -160,11 +160,12 @@ export async function widgetShelfBooks(
   authUserId: string,
   shelf: string,
   limit: number,
+  includeReviews = false,
 ): Promise<StoredBook[]> {
   const result = (await new StoredLibraryService(
     repository,
     authUserId,
-  ).getReadingList(shelf, limit)) as
+  ).getReadingList(shelf, limit, includeReviews)) as
     StoredBook[] | { books: StoredBook[] } | undefined;
   if (Array.isArray(result)) return result;
   if (result && Array.isArray(result.books)) return result.books;

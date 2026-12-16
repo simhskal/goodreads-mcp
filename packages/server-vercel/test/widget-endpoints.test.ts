@@ -4,6 +4,7 @@ import { LibraryRepository, type Database } from "../src/repository.js";
 import type { WidgetUpdate } from "../src/types.js";
 import { WIDGET_CACHE_CONTROL } from "../src/widget.js";
 import { createTestDatabase } from "./postgres.js";
+import { StoredLibraryService } from "../src/library-service.js";
 
 const harness = vi.hoisted(() => ({
   db: undefined as Database | undefined,
@@ -48,7 +49,96 @@ afterEach(async () => {
   await pool.close();
 });
 
+describe("MCP widget changes", () => {
+  const first = "w_aaaaaaaaaaaaaaaaaaaaaaaa";
+  const second = "w_bbbbbbbbbbbbbbbbbbbbbbbb";
+  const service = () => new StoredLibraryService(repository, "reader-1");
+  async function fixture(id: string, shelves: string[]) {
+    await pool.query(
+      "INSERT INTO widget_configs (auth_user_id, widget_id, allowed_shelves, enabled) VALUES ('reader-1', $1, $2::text[], true)",
+      [id, shelves],
+    );
+  }
+  async function read(id: string, shelf: string) {
+    const { GET } = await import("../../../api/v1/widget/[widgetId].js");
+    return GET(
+      new Request(`${ORIGIN}/api/v1/widget/${id}?shelf=${shelf}&limit=1`),
+    );
+  }
+
+  it("refuses ambiguous changes and disables exactly the widget that supplied the snippet", async () => {
+    await fixture(first, ["read"]);
+    await fixture(second, ["to-read"]);
+    const library = service();
+    const snippet = await library.getWidgetSnippet({ shelf: "to-read" });
+    expect(snippet).toMatchObject({ widgetId: second });
+    await expect(library.configureWidget({ enabled: false })).rejects.toThrow(
+      "multiple widgets",
+    );
+    await expect(
+      library.configureWidget({
+        enabled: true,
+        widgetId: "w_cccccccccccccccccccccccc",
+      }),
+    ).rejects.toThrow("No matching widget");
+    expect((await read(second, "to-read")).status).toBe(200);
+    await library.configureWidget({ enabled: false, widgetId: second });
+    expect((await read(second, "to-read")).status).toBe(404);
+    expect((await read(first, "read")).status).toBe(200);
+  });
+
+  it("keeps old links working on add and requires an explicit replacement to remove shelves", async () => {
+    await fixture(first, ["to-read"]);
+    const library = service();
+    const change = { enabled: true, shelves: ["favorites"] };
+    await expect(library.configureWidget(change)).rejects.toThrow(
+      "remove shared shelves",
+    );
+    const updated = await library.configureWidget({
+      ...change,
+      shelfMode: "add",
+    });
+    expect(updated.shelves).toEqual(["to-read", "favorites"]);
+    expect((await read(first, "to-read")).status).toBe(200);
+    expect((await read(first, "favorites")).status).toBe(200);
+    await library.configureWidget({ ...change, shelfMode: "replace" });
+    expect((await read(first, "to-read")).status).toBe(404);
+  });
+
+  it("preserves the default shelves when adding a custom shelf", async () => {
+    await fixture(first, []);
+    const updated = await service().configureWidget({
+      enabled: true,
+      shelves: ["fiction"],
+      shelfMode: "add",
+    });
+    expect(updated.shelves).toEqual([
+      "read",
+      "currently-reading",
+      "to-read",
+      "favorites",
+      "fiction",
+    ]);
+  });
+});
+
 describe("public widget shelves", () => {
+  it("returns stored reviews only for widgets that share them", async () => {
+    await repository.importBooks("reader-1", [
+      { ...book("1", "Paper Lanterns", "read"), review: "Invented review" },
+    ]);
+    const { GET } = await import("../../../api/v1/widget/[widgetId].js");
+    for (const showReviews of [true, false]) {
+      const id = await enabledWidget({ showReviews });
+      const response = await GET(
+        new Request(`${ORIGIN}/api/v1/widget/${id}?shelf=read&limit=1`),
+      );
+      expect(response.status).toBe(200);
+      const { books } = await response.json();
+      expect(books[0].review).toBe(showReviews ? "Invented review" : undefined);
+    }
+  });
+
   it("serves the standard shelves when the owner lists none", async () => {
     const widgetId = await enabledWidget();
     const { GET } = await import("../../../api/v1/widget/[widgetId].js");

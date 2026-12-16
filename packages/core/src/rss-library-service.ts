@@ -116,6 +116,12 @@ export class GoodreadsRssLibraryService {
   }
 
   async getWidgetSnippet(input: WidgetSnippetOptions = {}) {
+    // A configured id alone carries no information about the hosted allowlist.
+    if (this.#widgetId && !input.shelf) {
+      throw new Error(
+        "Choose a shared shelf explicitly when using a configured widget ID.",
+      );
+    }
     return widgetSnippets({
       baseUrl: this.#hostedBaseUrl,
       ...(this.#widgetId ? { widgetId: this.#widgetId } : {}),

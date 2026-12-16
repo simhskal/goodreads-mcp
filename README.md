@@ -76,9 +76,15 @@ All nine tools and four prompts work over stdio, `/mcp`, and `/oauth/mcp`.
 OAuth connections (including `/mcp` on the shared host) add two account tools
 that require `account:write`. See privacy below for `delete_account`.
 Use `configure_widget` with `enabled: true` to share a widget or
-`enabled: false` to disable it. You can also set `shelves`, `theme`, `layout`,
-`showReviews`, and `showStats`. For example, to share only finished books
-and keep reviews private, use `{"enabled":true,"shelves":["read"],"showReviews":false}`.
+`enabled: false` to disable it. Pass the `widgetId` returned by
+`get_widget_snippet` to target a specific widget. This is required when
+you have multiple widgets. Treat the ID as a share link.
+
+To add finished books without removing existing shared shelves, use
+`{"enabled":true,"shelfMode":"add","shelves":["read"]}`. To remove shelves,
+confirm the full list and use `shelfMode: "replace"`. An empty replacement
+shares the four default shelves. Omit `shelves` to preserve the current list.
+You can also set `theme`, `layout`, `showStats`, and `showReviews`.
 
 ### Prompts
 
@@ -96,12 +102,14 @@ Clients that support MCP prompts list these as ready-made starting points:
 Put a live shelf on a website or a GitHub profile. Build one at
 [`/widget`](https://goodreads-mcp-chi.vercel.app/widget), or ask your client
 for `get_widget_snippet`. Try `{"shelf":"read","layout":"grid","theme":"dark"}`.
-All arguments are optional. The tool returns `html`, `react`, `svgMarkdown`,
+The tool returns `html`, `react`, `svgMarkdown`,
 and `studioUrl` without changing what you share.
 
 - OAuth uses an enabled widget that shares the requested shelf. For local
   stdio, set `GOODREADS_WIDGET_ID`. For self-hosted, header-based `/mcp`,
-  pass `X-Goodreads-Widget-ID`. Live embeds also include a `jsonUrl`.
+  pass `X-Goodreads-Widget-ID`. With either of these settings, specify a
+  shared `shelf` because the client cannot infer permissions from the ID.
+  Live embeds also include a `jsonUrl`.
 - Without a widget ID, the snippets link to Goodreads using your public user
   ID and shelf name. Visitors may need to sign in. A CSV-only connection
   without either ID gets a template. Follow `nextStep` to enable a live shelf.

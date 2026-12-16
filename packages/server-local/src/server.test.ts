@@ -116,6 +116,8 @@ describe("prompts", () => {
     expect(result.messages[0]!.content.text).toContain("get_widget_snippet");
     expect(result.messages[0]!.content.text).toContain('shelf "read"');
     expect(result.messages[0]!.content.text).toContain('theme "dark"');
+    expect(result.messages[0]!.content.text).toContain("shelfMode add");
+    expect(result.messages[0]!.content.text).toContain("explicit approval");
   });
 });
 

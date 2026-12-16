@@ -87,6 +87,14 @@ describe("built local server", () => {
       id,
     );
     try {
+      const missing = await client.callTool({
+        name: "get_widget_snippet",
+        arguments: {},
+      });
+      expect(missing.isError).toBe(true);
+      expect(JSON.stringify(missing)).toContain(
+        "Choose a shared shelf explicitly",
+      );
       expect(
         toolText(
           await client.callTool({

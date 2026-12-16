@@ -66,6 +66,7 @@ Clients with MCP prompts can use `what_to_read_next`, `reading_year_in_review`,
 your shelves and calls `get_widget_snippet` for HTML, React, SVG Markdown,
 and a widget studio link. Set `GOODREADS_WIDGET_ID` to the enabled ID from
 [/connect](https://goodreads-mcp-chi.vercel.app/connect) for live embeds.
+When using that setting, supply the shared `shelf` explicitly.
 Without a widget ID, the snippets link to your Goodreads shelf using your
 public ID, or return a setup template if you only use a CSV export.
 

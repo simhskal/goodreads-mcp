@@ -53,6 +53,16 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
     input.widgetId && WIDGET_ID.test(input.widgetId)
       ? input.widgetId
       : undefined;
+  const studio = new URLSearchParams({
+    ...(widgetId ? { widget: widgetId } : {}),
+    shelf,
+    layout,
+    theme,
+    limit: String(limit),
+    stats: input.showStats ? "1" : "0",
+    badge: input.hideBadge ? "1" : "0",
+  });
+  const studioUrl = `${baseUrl}/?${studio.toString()}#studio`;
   // A public id can link to Goodreads, but cannot authorize a live feed.
   if (
     !input.widgetId &&
@@ -66,7 +76,7 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
       html: link,
       react: link,
       svgMarkdown: `[![${label}](${baseUrl}/favicon.svg)](${url})`,
-      studioUrl: `${baseUrl}/#studio`,
+      studioUrl,
       nextStep: `These links include your Goodreads user id and shelf name. Visitors may need to sign in. For a live shelf, enable a widget at ${baseUrl}/connect and use its widget id.`,
     };
   }
@@ -119,9 +129,7 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
     react,
     svgMarkdown,
     jsonUrl,
-    studioUrl: widgetId
-      ? `${baseUrl}/?widget=${widgetId}#studio`
-      : `${baseUrl}/#studio`,
+    studioUrl,
     ...(widgetId
       ? {}
       : {

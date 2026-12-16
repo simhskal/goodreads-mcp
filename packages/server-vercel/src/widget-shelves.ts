@@ -17,12 +17,17 @@ export const DEFAULT_WIDGET_SHELVES: readonly string[] = [
  * the standard shelves, never "any name": each unknown shelf would otherwise
  * cost an RSS fetch with the owner's key and a cache row.
  */
+export function sharedShelves(
+  config: Pick<WidgetConfig, "allowedShelves">,
+): readonly string[] {
+  return config.allowedShelves.length
+    ? config.allowedShelves
+    : DEFAULT_WIDGET_SHELVES;
+}
+
 export function isShelfAllowed(
   config: Pick<WidgetConfig, "allowedShelves">,
   shelf: string,
 ): boolean {
-  const shared = config.allowedShelves.length
-    ? config.allowedShelves
-    : DEFAULT_WIDGET_SHELVES;
-  return shared.includes(shelf);
+  return sharedShelves(config).includes(shelf);
 }
