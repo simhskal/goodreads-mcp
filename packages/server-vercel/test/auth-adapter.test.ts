@@ -252,20 +252,19 @@ describe("Better Auth pg adapter", () => {
     );
     expect(navigatedTo.pathname).toBe("/sign-in");
     expect(navigatedTo.search).not.toContain("authPath");
-    const fetched = await route.GET(
+    // The Vercel toolbar refetches a navigation, so it arrives as CORS.
+    const refetched = await route.GET(
       new Request(publicAuthorize, {
         headers: {
-          accept: "application/json",
+          accept: "text/html",
           "sec-fetch-mode": "cors",
           cookie: jar.header(),
         },
+        redirect: "manual",
       }),
     );
-    expect(fetched.status).toBe(200);
-    expect(await fetched.json()).toMatchObject({
-      redirect: true,
-      url: expect.stringContaining("/sign-in?"),
-    });
+    expect(refetched.status, await refetched.clone().text()).toBe(302);
+    expect(refetched.headers.get("location")).toContain("/sign-in?");
 
     const anonymous = await callAuth(auth, jar, "/api/auth/sign-in/anonymous", {
       method: "POST",
