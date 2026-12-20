@@ -40,8 +40,9 @@ pnpm workspace, TypeScript, ESM throughout. Node.js 20+.
 
 ```text
 packages/core           RSS parsing, CSV import, library queries, stats, Open Library
-packages/server-local   stdio MCP server, published to npm as `goodreads-mcp`
+packages/server-local   stdio MCP server, published to npm as `@organized-chaos/goodreads-mcp`
 packages/server-vercel  Vercel OAuth 2.1 provider, Postgres storage, onboarding UI
+packages/widget         Embeddable bookshelf widget (web component and React)
 api/server.ts           Single-user Vercel Streamable HTTP endpoint (rewritten from /mcp)
 public/index.html       Static landing page for the Vercel deployment
 ```
@@ -50,28 +51,29 @@ Package names:
 
 - `@organized-chaos/goodreads-mcp-core` — shared library, built to `dist/` and consumed via
   `workspace:*`
-- `goodreads-mcp` — the published stdio server binary
+- `@organized-chaos/goodreads-mcp` — the published stdio server (binary: `goodreads-mcp`)
 - `@goodreads-mcp/server-vercel` — private hosted-server package
+- `@organized-chaos/goodreads-widget` — the widget package
 
 ### Three deployment targets, one tool surface
 
-The same seven tools (`list_shelves`, `get_reading_list`,
-`get_currently_reading`, `get_recently_read`, `reading_stats`, `search_library`,
-`get_book`) are served by all targets:
+The same nine tools (`list_shelves`, `get_reading_list`,
+`get_currently_reading`, `get_recently_read`, `reading_brief`, `reading_stats`,
+`search_library`, `get_book`, `get_widget_snippet`) are served by all targets:
 
 1. **Local stdio** — reads `GOODREADS_USER_ID` / `GOODREADS_RSS_KEY` /
    `GOODREADS_CSV_PATH` from the environment. A library export is enough on its
    own. When both are set and RSS fails, tools answer from the CSV.
 2. **Vercel (single user)** — `api/server.ts` wraps `mcp-handler` and reuses
-   `registerTools` and `readConfig` from `server-local`. Intended for one
+   `registerTools` and `registerPrompts` from `server-local`. Intended for one
    Goodreads account, no OAuth. On the shared host, `/mcp` is an OAuth resource
    of its own (`{origin}/mcp`) so clients already configured with that URL can
    discover auth and call tools. Tokens stay audience-bound: `/mcp` rejects a
    token issued for `/oauth/mcp`, and `/oauth/mcp` rejects a token issued for
    `/mcp`. Self-hosted deployments still serve header-based `/mcp`.
 3. **Vercel OAuth (multi-user)** — adds OAuth 2.1 with dynamic client
-   registration, PKCE, refresh tokens, encrypted per-account Postgres storage, CSV upload, and
-   `delete_account`.
+   registration, PKCE, refresh tokens, encrypted per-account Postgres storage, CSV upload,
+   `configure_widget`, and `delete_account`.
 
 **When adding or changing a tool, update all three.** Shared tool registration
 lives in `packages/server-local/src/server.ts`; OAuth-only account operations
@@ -139,7 +141,8 @@ repo separately through its Git integration.
   `DATABASE_URL`, `BETTER_AUTH_URL`,
   `BETTER_AUTH_SECRET`, `GOODREADS_CREDENTIAL_KEY`, and `CRON_SECRET`.
   `middleware.ts` rate limits
-  `/mcp`, `/oauth/mcp`, `/api/auth/*`, and `/connect`. The daily cron in
+  `/mcp`, `/oauth/mcp`, `/api/auth/*`, `/api/v1/*`, `/connect`, and `/widget`.
+  The daily cron in
   `vercel.json` purges unused anonymous users and unused OAuth clients.
 - `api/auth/[...all].ts` only matches one path segment on Vercel.
   `/api/auth/oauth2/register` and the other nested Better Auth routes depend
