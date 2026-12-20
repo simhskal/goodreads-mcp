@@ -26,16 +26,16 @@ export function requestForAuth(request: Request): Request {
 }
 
 // Better Auth’s authorize endpoint answers `{ redirect: true, url }` with 200
-// instead of a 302 when it decides the request came from fetch(). A top-level
-// browser navigation that lands in that branch shows the raw JSON. Only a CORS
-// fetch can read a JSON body here, so turn that answer back into a redirect for
-// every other GET.
+// instead of a 302 when it decides the request came from fetch(). Browsers only
+// navigate to this endpoint, so always turn that answer back into a redirect.
+// Sec-Fetch-Mode cannot tell the two apart: for a visitor with the
+// `__vercel_toolbar` cookie, Vercel refetches the page to inject its toolbar and
+// the function sees `cors` on a real navigation.
 export async function redirectForNavigation(
   request: Request,
   response: Response,
 ): Promise<Response> {
   if (request.method !== "GET") return response;
-  if (request.headers.get("sec-fetch-mode") === "cors") return response;
   if (trimSlash(new URL(request.url).pathname) !== AUTHORIZE_PATH) {
     return response;
   }

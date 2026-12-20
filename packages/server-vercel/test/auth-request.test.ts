@@ -109,16 +109,19 @@ describe("redirectForNavigation", () => {
     expect(response.headers.get("location")).toBe(SIGN_IN);
   });
 
-  it("leaves the JSON for a CORS fetch", async () => {
-    const original = redirectJson();
+  it("redirects a navigation the Vercel toolbar refetched as CORS", async () => {
     const response = await redirectForNavigation(
       new Request(AUTHORIZE, {
-        headers: { accept: "application/json", "sec-fetch-mode": "cors" },
+        headers: {
+          accept: "text/html",
+          cookie: "__vercel_toolbar=1",
+          "sec-fetch-mode": "cors",
+        },
       }),
-      original,
+      redirectJson(),
     );
-    expect(response).toBe(original);
-    expect(await response.json()).toEqual({ redirect: true, url: SIGN_IN });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(SIGN_IN);
   });
 
   it("leaves other auth endpoints alone", async () => {
