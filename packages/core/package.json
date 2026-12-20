@@ -1,6 +1,6 @@
 {
   "name": "@organized-chaos/goodreads-mcp-core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Goodreads RSS and CSV data library",
   "type": "module",
   "main": "./dist/index.js",

@@ -1,5 +1,11 @@
 # @organized-chaos/goodreads-mcp-core
 
+## 0.4.0
+
+### Minor Changes
+
+- 2ac9d39: Use an enabled widget ID for live embeds or link to a Goodreads shelf by public ID. Support string prompt arguments and guide readers from shelf selection to embed code.
+
 ## 0.3.0
 
 ### Minor Changes
