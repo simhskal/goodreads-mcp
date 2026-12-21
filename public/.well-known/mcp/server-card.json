@@ -2,7 +2,7 @@
   "serverInfo": {
     "name": "io.github.chaosorganized/goodreads-mcp",
     "title": "Goodreads MCP",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "Read your Goodreads shelves, stats, and ratings from AI clients without sharing your Goodreads password.",
     "websiteUrl": "https://goodreads-mcp-chi.vercel.app"
   },
@@ -198,10 +198,14 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "enabled": { "type": "boolean" },
+          "enabled": {
+            "type": "boolean"
+          },
           "shelves": {
             "type": "array",
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "maxItems": 20,
             "description": "Shelves to share; empty shares read, currently-reading, to-read, and favorites"
           },
@@ -213,8 +217,12 @@
             "type": "string",
             "enum": ["shelf", "grid", "strip", "currently-reading"]
           },
-          "showReviews": { "type": "boolean" },
-          "showStats": { "type": "boolean" }
+          "showReviews": {
+            "type": "boolean"
+          },
+          "showStats": {
+            "type": "boolean"
+          }
         }
       }
     },
