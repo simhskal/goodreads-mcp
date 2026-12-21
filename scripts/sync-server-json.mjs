@@ -39,7 +39,25 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-export function syncServerJsonFile({ packageJsonPath, serverJsonPath }) {
+export function syncServerCardVersion(serverCard, version) {
+  if (typeof version !== "string" || version.trim() === "") {
+    throw new Error(
+      "packages/server-local/package.json is missing a version to copy into server-card.json.",
+    );
+  }
+  const next = structuredClone(serverCard);
+  if (!next.serverInfo || typeof next.serverInfo !== "object") {
+    throw new Error("server-card.json must include serverInfo.");
+  }
+  next.serverInfo.version = version;
+  return next;
+}
+
+export function syncServerJsonFile({
+  packageJsonPath,
+  serverJsonPath,
+  serverCardPath,
+}) {
   const packageJson = readJson(packageJsonPath);
   const serverJson = readJson(serverJsonPath);
   const next = syncServerJsonVersions(serverJson, packageJson.version);
@@ -47,6 +65,15 @@ export function syncServerJsonFile({ packageJsonPath, serverJsonPath }) {
   const current = readFileSync(serverJsonPath, "utf8");
   if (current !== serialized) {
     writeFileSync(serverJsonPath, serialized);
+  }
+  if (serverCardPath) {
+    const serverCard = readJson(serverCardPath);
+    const nextCard = syncServerCardVersion(serverCard, packageJson.version);
+    const serializedCard = `${JSON.stringify(nextCard, null, 2)}\n`;
+    const currentCard = readFileSync(serverCardPath, "utf8");
+    if (currentCard !== serializedCard) {
+      writeFileSync(serverCardPath, serializedCard);
+    }
   }
   return next;
 }
@@ -57,10 +84,17 @@ function isDirectRun() {
 }
 
 if (isDirectRun()) {
+  const serverOption = readOption("--server");
+  const cardOption = readOption("--card");
   syncServerJsonFile({
     packageJsonPath:
       readOption("--package") ??
       resolve(root, "packages/server-local/package.json"),
-    serverJsonPath: readOption("--server") ?? resolve(root, "server.json"),
+    serverJsonPath: serverOption ?? resolve(root, "server.json"),
+    serverCardPath:
+      cardOption ??
+      (serverOption
+        ? undefined
+        : resolve(root, "public/.well-known/mcp/server-card.json")),
   });
 }
