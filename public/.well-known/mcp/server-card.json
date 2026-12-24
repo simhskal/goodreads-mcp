@@ -1,0 +1,291 @@
+{
+  "serverInfo": {
+    "name": "io.github.chaosorganized/goodreads-mcp",
+    "title": "Goodreads MCP",
+    "version": "0.4.0",
+    "description": "Read your Goodreads shelves, stats, and ratings from AI clients without sharing your Goodreads password.",
+    "websiteUrl": "https://goodreads-mcp-chi.vercel.app"
+  },
+  "icons": [
+    {
+      "src": "https://goodreads-mcp-chi.vercel.app/favicon.svg",
+      "mimeType": "image/svg+xml"
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://goodreads-mcp-chi.vercel.app/oauth/mcp"
+    }
+  ],
+  "authentication": {
+    "required": true,
+    "schemes": ["oauth2"],
+    "protectedResourceMetadata": "https://goodreads-mcp-chi.vercel.app/.well-known/oauth-protected-resource/oauth/mcp"
+  },
+  "tools": [
+    {
+      "name": "list_shelves",
+      "title": "List Goodreads shelves",
+      "description": "List shelves from the user's Goodreads library export and RSS feed, including custom shelves.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "get_reading_list",
+      "title": "Get a Goodreads shelf",
+      "description": "Get books from a Goodreads shelf, including author, ISBN, ratings, and reading dates.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "shelf": {
+            "type": "string",
+            "description": "Shelf slug, such as read, currently-reading, or to-read"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Maximum number of books to return (1–100)"
+          }
+        },
+        "required": ["shelf"]
+      }
+    },
+    {
+      "name": "get_currently_reading",
+      "title": "Get currently reading",
+      "description": "Get books on the user's currently-reading shelf.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Maximum number of books to return (1–100)"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_recently_read",
+      "title": "Get recently read books",
+      "description": "Get the user's most recently finished books.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10,
+            "description": "Maximum number of books to return (1–100)"
+          }
+        }
+      }
+    },
+    {
+      "name": "reading_brief",
+      "title": "Create a reading brief",
+      "description": "Create a Markdown-ready, shareable summary of the user's reading year, favorites, and recent books. It contains only facts from the connected library.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 9999,
+            "description": "Optional four-digit calendar year"
+          }
+        }
+      }
+    },
+    {
+      "name": "reading_stats",
+      "title": "Get reading statistics",
+      "description": "Calculate books read, pages, ratings, monthly pace, and top authors from the connected library.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 9999,
+            "description": "Optional four-digit calendar year"
+          }
+        }
+      }
+    },
+    {
+      "name": "search_library",
+      "title": "Search Goodreads library",
+      "description": "Search the user's Goodreads books by title, author, ISBN, or shelf, including custom shelves.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Text to search for"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Maximum number of books to return (1–100)"
+          }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "get_book",
+      "title": "Get book details",
+      "description": "Find a book in the user's library by ISBN or exact title and enrich a found book with Open Library metadata. Unknown books return found: false.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "isbn": {
+            "type": "string",
+            "description": "ISBN-10 or ISBN-13"
+          },
+          "title": {
+            "type": "string",
+            "description": "Exact book title"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_widget_snippet",
+      "title": "Get a bookshelf widget",
+      "description": "Return copy-paste embeds for the connected library: a script tag, a React component, a GitHub README SVG card, and the JSON API URL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "shelf": {
+            "type": "string",
+            "description": "Shelf slug, such as read, currently-reading, or to-read"
+          },
+          "layout": {
+            "type": "string",
+            "enum": ["shelf", "grid", "strip", "currently-reading"],
+            "description": "Widget layout"
+          },
+          "theme": {
+            "type": "string",
+            "enum": ["editorial", "dark", "minimal", "spines"],
+            "description": "Widget theme"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Books to show (1–100)"
+          }
+        }
+      }
+    },
+    {
+      "name": "configure_widget",
+      "title": "Configure the bookshelf widget",
+      "description": "Create or update the account's public bookshelf widget: enable it, choose shelves, theme, layout, and whether reviews and stats are shown. Requires the account:write OAuth scope.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "shelves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "description": "Shelves to share; empty shares read, currently-reading, to-read, and favorites"
+          },
+          "theme": {
+            "type": "string",
+            "enum": ["editorial", "dark", "minimal", "spines"]
+          },
+          "layout": {
+            "type": "string",
+            "enum": ["shelf", "grid", "strip", "currently-reading"]
+          },
+          "showReviews": {
+            "type": "boolean"
+          },
+          "showStats": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "delete_account",
+      "title": "Delete stored Goodreads data",
+      "description": "Permanently delete this account: Goodreads credentials, imported books, the login user, sessions, and OAuth grants.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "string",
+            "const": "DELETE"
+          }
+        },
+        "required": ["confirm"]
+      }
+    }
+  ],
+  "prompts": [
+    {
+      "name": "what_to_read_next",
+      "title": "What should I read next?",
+      "description": "Recommend books from the reader's own to-read shelf, grounded in their ratings and authors.",
+      "arguments": [
+        {
+          "name": "limit",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "reading_year_in_review",
+      "title": "Reading year in review",
+      "description": "Turn the year's reading into a shareable brief, then add observations the numbers support.",
+      "arguments": [
+        {
+          "name": "year",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "five_star_patterns",
+      "title": "What do my five-star books have in common?",
+      "description": "Group five-star books by author, shelf, and era without inventing themes.",
+      "arguments": []
+    },
+    {
+      "name": "website_bookshelf_widget",
+      "title": "Put my shelf on my website",
+      "description": "Generate the embed for a personal site, blog, or GitHub profile README.",
+      "arguments": [
+        {
+          "name": "shelf",
+          "required": false
+        },
+        {
+          "name": "theme",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "resources": []
+}

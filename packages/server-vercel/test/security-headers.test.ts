@@ -69,6 +69,7 @@ describe("deployment security headers", () => {
       "/.well-known/oauth-authorization-server",
       "/.well-known/oauth-authorization-server/(.*)",
       "/api/oauth-authorization-server",
+      "/.well-known/mcp/server-card.json",
     ]);
   });
 

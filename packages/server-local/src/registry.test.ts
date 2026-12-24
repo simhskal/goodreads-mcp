@@ -141,6 +141,48 @@ describe("MCP registry metadata", () => {
     );
     expect(releaseWorkflow).toContain("version-script: pnpm run version");
   });
+
+  it("keeps the static MCP server card aligned with server.json", () => {
+    const serverCard = JSON.parse(
+      readFileSync(
+        resolve(repoRoot, "public/.well-known/mcp/server-card.json"),
+        "utf8",
+      ),
+    ) as {
+      serverInfo: { name: string; version: string; websiteUrl: string };
+      remotes: Array<{ type: string; url: string }>;
+      authentication: { required: boolean; schemes: string[] };
+      tools: Array<{ name: string }>;
+      prompts: Array<{ name: string }>;
+    };
+
+    expect(serverCard.serverInfo.name).toBe(serverJson.name);
+    expect(serverCard.serverInfo.version).toBe(packageJson.version);
+    expect(serverCard.remotes).toEqual(serverJson.remotes);
+    expect(serverCard.authentication).toMatchObject({
+      required: true,
+      schemes: ["oauth2"],
+    });
+    expect(serverCard.tools.map((entry) => entry.name)).toEqual([
+      "list_shelves",
+      "get_reading_list",
+      "get_currently_reading",
+      "get_recently_read",
+      "reading_brief",
+      "reading_stats",
+      "search_library",
+      "get_book",
+      "get_widget_snippet",
+      "configure_widget",
+      "delete_account",
+    ]);
+    expect(serverCard.prompts.map((entry) => entry.name)).toEqual([
+      "what_to_read_next",
+      "reading_year_in_review",
+      "five_star_patterns",
+      "website_bookshelf_widget",
+    ]);
+  });
 });
 
 describe("sync-server-json", () => {
