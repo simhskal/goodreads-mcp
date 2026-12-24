@@ -1,12 +1,16 @@
 name: CI
 
+# Pushes to main are validated by release.yml, which runs the same checks and
+# build before it can publish.
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -25,7 +29,6 @@ jobs:
       - run: pnpm build
 
   release-preview:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -102,7 +102,9 @@ pnpm --filter @goodreads-mcp/server-vercel test
 ```
 
 CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`,
-`pnpm check`, and `pnpm build` on every PR and push to `main`. Vercel deploys the
+`pnpm check`, and `pnpm build` on every PR. A newer push to the PR cancels the
+older run. On `main`, `.github/workflows/release.yml` runs the same checks and
+build before publishing. Vercel deploys the
 repo separately through its Git integration.
 
 ## Conventions
