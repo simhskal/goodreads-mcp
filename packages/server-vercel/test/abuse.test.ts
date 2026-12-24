@@ -11,7 +11,9 @@ import {
   guardAbuse,
   requestHasAbuseCheck,
   type AbuseLimit,
+  type RateLimitBucket,
   type RateLimitStore,
+  type RateLimitUsage,
 } from "../src/abuse.js";
 import { isCronAuthorized } from "../src/cron-auth.js";
 import { hoursFromEnv, purgeCutoffs } from "../src/purge.js";
@@ -198,18 +200,52 @@ describe("abuse limits", () => {
   it("stores fixed windows in Postgres and starts a new window when one expires", async () => {
     const { pg, db } = await createTestDatabase();
     const store = new PostgresRateLimitStore(db);
-    const first = await store.consume("mcp-ip:ip:192.0.2.9", 60, NOW);
-    const second = await store.consume("mcp-ip:ip:192.0.2.9", 60, NOW);
-    expect(first.hits).toBe(1);
-    expect(second.hits).toBe(2);
+    const ip = { bucket: "mcp-ip:ip:192.0.2.9", windowSeconds: 60 };
+    const credential = { bucket: "a-credential", windowSeconds: 3600 };
+    const [first] = await store.consume([ip], NOW);
+    const both = await store.consume([ip, credential], NOW);
+    expect(first?.hits).toBe(1);
+    expect(both).toEqual([
+      { hits: 2, resetAt: new Date(NOW.getTime() + 60_000) },
+      { hits: 1, resetAt: new Date(NOW.getTime() + 3_600_000) },
+    ]);
 
     await pg.query(
       "UPDATE abuse_rate_limits SET reset_at = $1 WHERE bucket = $2",
       [new Date(NOW.getTime() - 1000), "mcp-ip:ip:192.0.2.9"],
     );
-    const reset = await store.consume("mcp-ip:ip:192.0.2.9", 60, NOW);
-    expect(reset.hits).toBe(1);
-    expect(reset.resetAt.getTime()).toBe(NOW.getTime() + 60_000);
+    const reset = await store.consume([ip, credential], NOW);
+    expect(reset).toEqual([
+      { hits: 1, resetAt: new Date(NOW.getTime() + 60_000) },
+      { hits: 2, resetAt: new Date(NOW.getTime() + 3_600_000) },
+    ]);
+  });
+
+  it("counts every bucket of a request in one query", async () => {
+    const queries: string[] = [];
+    const store = new PostgresRateLimitStore({
+      async query(text, values = []) {
+        queries.push(text);
+        const rows = (values[0] as string[]).map((bucket) => ({
+          bucket,
+          hits: 1,
+          resetAt: NOW,
+        }));
+        return { rows: rows.reverse() as never[] };
+      },
+    });
+
+    await expect(
+      enforceAbuseControl(
+        request("/api/auth/oauth2/register", {
+          "x-real-ip": "192.0.2.10",
+          authorization: `Bearer ${ACCESS_TOKEN}`,
+        }),
+        store,
+        NOW,
+      ),
+    ).resolves.toBeNull();
+    expect(queries).toHaveLength(1);
   });
 });
 
@@ -327,15 +363,16 @@ class RecordingStore implements RateLimitStore {
   readonly buckets: string[] = [];
 
   async consume(
-    bucket: string,
-    windowSeconds: number,
+    buckets: readonly RateLimitBucket[],
     now: Date,
-  ): Promise<{ hits: number; resetAt: Date }> {
-    this.buckets.push(bucket);
-    return {
-      hits: 1,
-      resetAt: new Date(now.getTime() + windowSeconds * 1000),
-    };
+  ): Promise<RateLimitUsage[]> {
+    return buckets.map(({ bucket, windowSeconds }) => {
+      this.buckets.push(bucket);
+      return {
+        hits: 1,
+        resetAt: new Date(now.getTime() + windowSeconds * 1000),
+      };
+    });
   }
 }
 
