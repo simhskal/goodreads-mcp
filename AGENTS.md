@@ -85,7 +85,7 @@ live in `api/oauth-mcp.ts`.
 corepack enable
 pnpm install
 
-pnpm check       # format:check + typecheck + test — run this before every commit
+pnpm check       # format:check + typecheck + test — run this once, before you push
 pnpm build       # runs db:migrate, then builds packages
 pnpm db:migrate  # apply hosted SQL migrations; skip non-production Vercel builds, or when no database URL is set
 pnpm format     # prettier --write .
@@ -100,6 +100,20 @@ pnpm --filter goodreads-mcp dev                       # stdio server via tsx
 pnpm --filter @goodreads-mcp/server-vercel typecheck
 pnpm --filter @goodreads-mcp/server-vercel test
 ```
+
+### Keep the loop cheap
+
+The hosted-server tests run Postgres in WebAssembly, so the full suite is the
+most expensive command here. On 4 cores in December 2026 it took 34 s, 92
+CPU-seconds, and 3.5 GB of memory. One package took 1.5 s and 0.5 GB.
+
+- While editing, run only what you touched:
+  `pnpm --filter @organized-chaos/goodreads-mcp-core test`, or one file with
+  `pnpm --filter @goodreads-mcp/server-vercel exec vitest run test/widget.test.ts`.
+- Run `pnpm check` once per push, not after every edit. CI runs it again.
+- When several agents or worktrees share a machine, run one `pnpm check` at a
+  time. Two at once compete for every core and can hit the test timeouts.
+- Batch commits into one push. Each push starts CI and a Vercel build.
 
 CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`,
 `pnpm check`, and `pnpm build` on every PR and push to `main`. Vercel deploys the
@@ -153,7 +167,7 @@ repo separately through its Git integration.
 
 ## Before you finish
 
-1. `pnpm check` and `pnpm build` both pass.
+1. `pnpm check` and `pnpm build` both pass on the final commit.
 2. New parsing/query behavior has tests, with invented fixture data.
 3. No secrets, real user IDs, RSS keys, or exported libraries added.
 4. Tool changes applied consistently across local, stateless Vercel, and OAuth Vercel targets.
