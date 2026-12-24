@@ -17,6 +17,23 @@ export interface Database {
 
 const BOOK_COLUMNS = 18;
 
+const BOOK_UPDATE_COLUMNS = [
+  "title",
+  "author",
+  "isbn",
+  "isbn13",
+  "rating",
+  "average_rating",
+  "date_read",
+  "date_added",
+  "review",
+  "cover_url",
+  "goodreads_url",
+  "pages",
+  "year_published",
+  "shelves",
+];
+
 const WIDGET_FIELDS = `widget_id AS "widgetId",
   auth_user_id AS "authUserId",
   enabled,
@@ -89,13 +106,9 @@ export function goodreadsBookInsertSql(rowCount: number): string {
        cover_url, goodreads_url, pages, year_published, shelves)
      VALUES ${tuples.join(",")}
      ON CONFLICT (auth_user_id, goodreads_id, shelf, source) DO UPDATE SET
-       title = EXCLUDED.title, author = EXCLUDED.author,
-       isbn = EXCLUDED.isbn, isbn13 = EXCLUDED.isbn13,
-       rating = EXCLUDED.rating, average_rating = EXCLUDED.average_rating,
-       date_read = EXCLUDED.date_read, date_added = EXCLUDED.date_added,
-       review = EXCLUDED.review, cover_url = EXCLUDED.cover_url,
-       goodreads_url = EXCLUDED.goodreads_url, pages = EXCLUDED.pages,
-       year_published = EXCLUDED.year_published, shelves = EXCLUDED.shelves`;
+       ${BOOK_UPDATE_COLUMNS.map((name) => `${name} = EXCLUDED.${name}`).join(", ")}
+     WHERE (${BOOK_UPDATE_COLUMNS.map((name) => `goodreads_books.${name}`).join(", ")})
+       IS DISTINCT FROM (${BOOK_UPDATE_COLUMNS.map((name) => `EXCLUDED.${name}`).join(", ")})`;
 }
 
 export class LibraryRepository {
@@ -435,6 +448,15 @@ export class LibraryRepository {
       [cacheKey],
     );
     return result.rows[0]?.payload ?? null;
+  }
+
+  /** Whether the shelf was imported within the cache window. */
+  async shelfIsFresh(cacheKey: string): Promise<boolean> {
+    const result = await this.db.query(
+      "SELECT 1 FROM goodreads_rss_cache WHERE cache_key = $1 AND expires_at > NOW()",
+      [cacheKey],
+    );
+    return result.rows.length > 0;
   }
 
   async cacheShelf(cacheKey: string, books: StoredBook[]): Promise<void> {

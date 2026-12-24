@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { LibraryRepository } from "../src/repository.js";
 import { fetchShelf } from "../src/rss.js";
 
 afterEach(() => {
@@ -18,17 +17,8 @@ describe("hosted RSS fetch", () => {
           }),
       ),
     );
-    const repository = {
-      async cachedShelf() {
-        return null;
-      },
-      async cacheShelf() {
-        return undefined;
-      },
-    } as unknown as LibraryRepository;
-
-    await expect(
-      fetchShelf(repository, "auth-1", "123", "abc123-private", "read"),
-    ).rejects.toThrow("Redirect target is not allowed.");
+    await expect(fetchShelf("123", "abc123-private", "read")).rejects.toThrow(
+      "Redirect target is not allowed.",
+    );
   });
 });
