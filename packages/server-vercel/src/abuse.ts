@@ -194,6 +194,7 @@ const IP_HEADERS = [
   "x-forwarded-for",
 ] as const;
 
+/** Routes limited in middleware. /api/v1/* is limited in its handlers. */
 export const ABUSE_MATCHER = [
   "/mcp",
   "/mcp/:path*",
@@ -205,7 +206,6 @@ export const ABUSE_MATCHER = [
   "/api/connect",
   "/api/auth",
   "/api/auth/:path*",
-  "/api/v1/:path*",
   "/widget",
   "/api/widget",
 ] as const;
