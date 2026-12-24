@@ -250,6 +250,31 @@ describe("abuse middleware", () => {
   );
 });
 
+describe("cached widget routes", () => {
+  it("stay out of middleware so CDN hits run no function", () => {
+    expect(
+      middlewareConfig.matcher.filter((path) => path.startsWith("/api/v1")),
+    ).toEqual([]);
+  });
+
+  it.skipIf(Boolean(process.env.DATABASE_URL)).each([
+    ["card", () => import("../../../api/v1/card.svg.js")],
+    ["preview", () => import("../../../api/v1/preview.js")],
+    ["widget", () => import("../../../api/v1/widget/[widgetId].js")],
+  ])("limits %s requests in the handler", async (name, load) => {
+    const { GET } = await load();
+    const path = `/api/v1/${name}`;
+    const allowed = limit(path, "GET", "widget-ip").limit;
+    const call = () =>
+      GET(request(path, { "x-real-ip": `192.0.2.${name.length}` }, "GET"));
+
+    for (let attempt = 0; attempt < allowed; attempt += 1) {
+      expect((await call()).status).not.toBe(429);
+    }
+    expect((await call()).status).toBe(429);
+  });
+});
+
 describe("handler handoff", () => {
   it("accepts the middleware mark only for the same request", () => {
     const secret = "handoff-secret";
