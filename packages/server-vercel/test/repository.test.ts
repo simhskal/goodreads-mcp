@@ -6,14 +6,14 @@ import {
   LibraryRepository,
   type Database,
 } from "../src/repository.js";
-import { createTestDatabase } from "./postgres.js";
+import { resetTestDatabase } from "./postgres.js";
 
 let pool: PGlite;
 let database: Database;
 let repository: LibraryRepository;
 
 beforeEach(async () => {
-  const opened = await createTestDatabase();
+  const opened = await resetTestDatabase();
   pool = opened.pg;
   database = opened.db;
   repository = new LibraryRepository(opened.db);
@@ -445,7 +445,7 @@ describe("widget configurations", () => {
   let repository: LibraryRepository;
 
   beforeEach(async () => {
-    const opened = await createTestDatabase();
+    const opened = await resetTestDatabase();
     pool = opened.pg;
     repository = new LibraryRepository(opened.db);
     await repository.saveProfile(
