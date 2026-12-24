@@ -66,6 +66,33 @@ describe("Goodreads inputs", () => {
     expect(books[1]?.shelf).toBe("currently-reading");
   });
 
+  it("keeps escaped quotes, line breaks, and CRLF endings intact", () => {
+    const books = parseGoodreadsCsv(
+      [
+        "Title,Author,My Review",
+        '"The ""Quiet"" Orchard",Ada Vale,"First line\nsecond, line"',
+        '"""Edges""",Ben Oak,""',
+        'Half "quoted, field",Cy Reed,last',
+      ].join("\r\n"),
+    );
+    expect(
+      books.map(({ title, author, review }) => [title, author, review]),
+    ).toEqual([
+      ['The "Quiet" Orchard', "Ada Vale", "First line\nsecond, line"],
+      ['"Edges"', "Ben Oak", undefined],
+      ["Half quoted, field", "Cy Reed", "last"],
+    ]);
+  });
+
+  it("allows a field at the length limit, counting an escaped quote once", () => {
+    const longest = "a".repeat(MAX_CSV_FIELD_LENGTH - 1);
+    const [book] = parseGoodreadsCsv(`Title,Author\n"${longest}""",B`);
+    expect(book?.title).toHaveLength(MAX_CSV_FIELD_LENGTH);
+    expect(() => parseGoodreadsCsv(`Title,Author\n"${longest}""x",B`)).toThrow(
+      "length limit",
+    );
+  });
+
   it("rejects oversized CSV rows, fields, and column counts", () => {
     const header = "Title,Author\n";
     expect(() =>
