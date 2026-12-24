@@ -19,8 +19,10 @@
     "version": "changeset version && node scripts/sync-server-json.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "release": "pnpm check && pnpm build && node scripts/publish-packages.mjs",
-    "release:verify": "pnpm check && pnpm build && RELEASE_DRY_RUN=1 node scripts/publish-packages.mjs",
+    "release": "pnpm check && pnpm build && pnpm release:publish",
+    "release:dry-run": "pnpm build && RELEASE_DRY_RUN=1 node scripts/publish-packages.mjs",
+    "release:publish": "node scripts/publish-packages.mjs",
+    "release:verify": "pnpm check && pnpm release:dry-run",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck"
   },
