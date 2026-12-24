@@ -6,7 +6,7 @@ import {
 } from "@organized-chaos/goodreads-mcp-core";
 import { decryptCredential } from "./crypto.js";
 import { LibraryRepository } from "./repository.js";
-import { fetchShelf } from "./rss.js";
+import { fetchShelf, shelfCacheKey } from "./rss.js";
 import { publicBaseUrl } from "./config.js";
 import { isShelfAllowed, sharedShelves } from "./widget-shelves.js";
 import type { WidgetUpdate } from "./types.js";
@@ -46,7 +46,7 @@ export class StoredLibraryService {
     );
     if (stored.length >= limit) return stored;
     try {
-      await this.refreshShelf(shelf);
+      if (!(await this.refreshShelf(shelf))) return stored;
       return (
         await this.repository.list(
           this.authUserId,
@@ -229,20 +229,29 @@ export class StoredLibraryService {
     };
   }
 
-  private async refreshShelf(shelf: string): Promise<void> {
+  /**
+   * Returns false when the shelf was imported within the cache window, so the
+   * stored rows are already current and nothing was fetched or written.
+   */
+  private async refreshShelf(shelf: string): Promise<boolean> {
     const profile = await this.repository.profile(this.authUserId);
     if (!profile)
       throw new Error("Connect a Goodreads account before using this tool.");
-    await this.repository.importBooks(
+    const cacheKey = shelfCacheKey(
       this.authUserId,
-      await fetchShelf(
-        this.repository,
-        this.authUserId,
-        profile.goodreadsUserId,
-        decryptCredential(profile.encryptedRssKey),
-        shelf,
-      ),
+      profile.goodreadsUserId,
+      shelf,
     );
+    if (await this.repository.shelfIsFresh(cacheKey)) return false;
+    const books = await fetchShelf(
+      profile.goodreadsUserId,
+      decryptCredential(profile.encryptedRssKey),
+      shelf,
+    );
+    await this.repository.importBooks(this.authUserId, books);
+    // Marked fresh only after the import, so a failed import is retried.
+    await this.repository.cacheShelf(cacheKey, books);
+    return true;
   }
 }
 
