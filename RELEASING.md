@@ -47,7 +47,9 @@ own. To publish by hand, use `pnpm release`, which checks and builds first.
 npm publish does not list the server in the official MCP Registry. The release
 workflow's version step is `pnpm run version`: it runs `changeset version`,
 then copies the `@organized-chaos/goodreads-mcp` version into `server.json`
-(`version` and every `packages[].version`). Version PRs include that update.
+(`version` and every `packages[].version`) and into the MCP server card, and
+formats both so the version PR passes `format:check`. Version PRs include that
+update.
 `pnpm check` fails when the files differ. Run `mcp-publisher publish` only
 after that version is on npm and its `package.json` contains `mcpName`. The
 namespace is `io.github.chaosorganized/goodreads-mcp`. Publish it as an Owner

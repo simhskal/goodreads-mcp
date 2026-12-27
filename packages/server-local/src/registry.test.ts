@@ -137,7 +137,7 @@ describe("MCP registry metadata", () => {
     );
 
     expect(rootPackage.scripts.version).toBe(
-      "changeset version && node scripts/sync-server-json.mjs",
+      "changeset version && node scripts/sync-server-json.mjs && prettier --write server.json public/.well-known/mcp/server-card.json",
     );
     expect(releaseWorkflow).toContain("version-script: pnpm run version");
   });

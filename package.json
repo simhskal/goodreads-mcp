@@ -16,7 +16,7 @@
     "check": "pnpm format:check && pnpm typecheck && pnpm test",
     "clean": "pnpm -r clean",
     "changeset": "changeset",
-    "version": "changeset version && node scripts/sync-server-json.mjs",
+    "version": "changeset version && node scripts/sync-server-json.mjs && prettier --write server.json public/.well-known/mcp/server-card.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "release": "pnpm check && pnpm build && pnpm release:publish",
