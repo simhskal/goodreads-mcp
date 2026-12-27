@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LibraryRepository, type Database } from "../src/repository.js";
 import type { WidgetUpdate } from "../src/types.js";
 import { WIDGET_CACHE_CONTROL } from "../src/widget.js";
-import { createTestDatabase } from "./postgres.js";
+import { resetTestDatabase } from "./postgres.js";
 import { StoredLibraryService } from "../src/library-service.js";
 
 const harness = vi.hoisted(() => ({
@@ -23,7 +23,7 @@ let repository: LibraryRepository;
 let fetchSpy: ReturnType<typeof vi.fn>;
 
 beforeEach(async () => {
-  const opened = await createTestDatabase();
+  const opened = await resetTestDatabase();
   pool = opened.pg;
   harness.db = opened.db;
   repository = new LibraryRepository(opened.db);
@@ -44,9 +44,8 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", fetchSpy);
 });
 
-afterEach(async () => {
+afterEach(() => {
   vi.unstubAllGlobals();
-  await pool.close();
 });
 
 describe("MCP widget changes", () => {
