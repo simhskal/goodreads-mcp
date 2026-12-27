@@ -532,9 +532,19 @@ export class LibraryRepository {
     return deleted.rows.length;
   }
 
+  /**
+   * Requests lock several counters in one statement, so a purge that waits for
+   * row locks can deadlock with them. Skip locked rows: they are being renewed.
+   */
   async purgeExpiredRateLimits(cutoff: Date): Promise<number> {
     const deleted = await this.db.query(
-      "DELETE FROM abuse_rate_limits WHERE reset_at < $1 RETURNING bucket",
+      `DELETE FROM abuse_rate_limits
+       WHERE bucket IN (
+         SELECT bucket FROM abuse_rate_limits
+         WHERE reset_at < $1
+         FOR UPDATE SKIP LOCKED
+       )
+       RETURNING bucket`,
       [cutoff],
     );
     return deleted.rows.length;

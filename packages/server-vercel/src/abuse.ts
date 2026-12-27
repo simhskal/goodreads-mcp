@@ -24,15 +24,29 @@ export interface AbuseLimit {
   dimension: LimitDimension;
 }
 
+export interface RateLimitBucket {
+  bucket: string;
+  windowSeconds: number;
+}
+
+export interface RateLimitUsage {
+  hits: number;
+  resetAt: Date;
+}
+
 export interface RateLimitStore {
+  /**
+   * Counts one hit against every bucket and returns usage in the same order.
+   * Buckets must be distinct.
+   */
   consume(
-    bucket: string,
-    windowSeconds: number,
+    buckets: readonly RateLimitBucket[],
     now: Date,
-  ): Promise<{ hits: number; resetAt: Date }>;
+  ): Promise<RateLimitUsage[]>;
 }
 
 interface RateLimitRow {
+  bucket: string;
   hits: number;
   resetAt: Date | string;
 }
@@ -217,11 +231,16 @@ export class MemoryRateLimitStore implements RateLimitStore {
   >();
 
   async consume(
-    bucket: string,
-    windowSeconds: number,
+    buckets: readonly RateLimitBucket[],
     now: Date,
-  ): Promise<{ hits: number; resetAt: Date }> {
-    const nowMs = now.getTime();
+  ): Promise<RateLimitUsage[]> {
+    return buckets.map((entry) => this.hit(entry, now.getTime()));
+  }
+
+  private hit(
+    { bucket, windowSeconds }: RateLimitBucket,
+    nowMs: number,
+  ): RateLimitUsage {
     const current = this.buckets.get(bucket);
     if (!current || current.resetAt <= nowMs) {
       const resetAt = nowMs + windowSeconds * 1000;
@@ -237,14 +256,17 @@ export class PostgresRateLimitStore implements RateLimitStore {
   constructor(private readonly db: Database) {}
 
   async consume(
-    bucket: string,
-    windowSeconds: number,
+    buckets: readonly RateLimitBucket[],
     now: Date,
-  ): Promise<{ hits: number; resetAt: Date }> {
-    const resetAt = new Date(now.getTime() + windowSeconds * 1000);
+  ): Promise<RateLimitUsage[]> {
+    if (!buckets.length) return [];
+    // One round trip for all buckets. Rows are locked in bucket order, so two
+    // requests that share buckets cannot deadlock.
     const result = await this.db.query<RateLimitRow>(
       `INSERT INTO abuse_rate_limits (bucket, hits, reset_at)
-       VALUES ($1, 1, $2)
+       SELECT bucket, 1, reset_at
+       FROM unnest($1::text[], $2::timestamptz[]) AS hit (bucket, reset_at)
+       ORDER BY bucket
        ON CONFLICT (bucket) DO UPDATE SET
          hits = CASE
            WHEN abuse_rate_limits.reset_at <= $3 THEN 1
@@ -254,12 +276,21 @@ export class PostgresRateLimitStore implements RateLimitStore {
            WHEN abuse_rate_limits.reset_at <= $3 THEN EXCLUDED.reset_at
            ELSE abuse_rate_limits.reset_at
          END
-       RETURNING hits, reset_at AS "resetAt"`,
-      [bucket, resetAt, now],
+       RETURNING bucket, hits, reset_at AS "resetAt"`,
+      [
+        buckets.map(({ bucket }) => bucket),
+        buckets.map(({ windowSeconds }) =>
+          new Date(now.getTime() + windowSeconds * 1000).toISOString(),
+        ),
+        now,
+      ],
     );
-    const row = result.rows[0];
-    if (!row) throw new Error("Rate limit update did not return a row.");
-    return { hits: Number(row.hits), resetAt: new Date(row.resetAt) };
+    const rows = new Map(result.rows.map((row) => [row.bucket, row]));
+    return buckets.map(({ bucket }) => {
+      const row = rows.get(bucket);
+      if (!row) throw new Error("Rate limit update did not return a row.");
+      return { hits: Number(row.hits), resetAt: new Date(row.resetAt) };
+    });
   }
 }
 
@@ -400,24 +431,32 @@ export async function enforceAbuseControl(
   if (!surface) return null;
   const credential = credentialForRequest(surface, request.headers);
   const ip = clientIp(request.headers);
+  const checks = limitsForSurface(
+    surface,
+    request.method.toUpperCase(),
+  ).flatMap((limit) => {
+    const subject = bucketSubject(limit.dimension, ip, credential);
+    if (!subject) return [];
+    return [{ limit, bucket: `${limit.name}:${limit.dimension}:${subject}` }];
+  });
+  const usages = await store.consume(
+    checks.map(({ limit, bucket }) => ({
+      bucket,
+      windowSeconds: limit.windowSeconds,
+    })),
+    now,
+  );
   let blocked = false;
   let retryAfterSeconds = 0;
-  for (const limit of limitsForSurface(surface, request.method.toUpperCase())) {
-    const subject = bucketSubject(limit.dimension, ip, credential);
-    if (!subject) continue;
-    const usage = await store.consume(
-      `${limit.name}:${limit.dimension}:${subject}`,
-      limit.windowSeconds,
-      now,
+  checks.forEach(({ limit }, index) => {
+    const usage = usages[index];
+    if (!usage || usage.hits <= limit.limit) return;
+    blocked = true;
+    retryAfterSeconds = Math.max(
+      retryAfterSeconds,
+      secondsUntil(usage.resetAt, now),
     );
-    if (usage.hits > limit.limit) {
-      blocked = true;
-      retryAfterSeconds = Math.max(
-        retryAfterSeconds,
-        secondsUntil(usage.resetAt, now),
-      );
-    }
-  }
+  });
   if (!blocked) return null;
   return tooManyRequests(retryAfterSeconds);
 }
