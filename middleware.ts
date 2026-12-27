@@ -7,6 +7,9 @@ import {
   openAbuseStore,
 } from "./packages/server-vercel/src/abuse.js";
 
+// Middleware runs before the CDN cache, so a matched route pays for a function
+// and a Postgres write even on a cache hit. /api/v1/* is public and cached;
+// its handlers call guardAbuse themselves, which limits cache misses only.
 // Vercel's static config parser rejects array spreads in this export.
 export const config = {
   runtime: "nodejs",
@@ -21,7 +24,6 @@ export const config = {
     "/api/connect",
     "/api/auth",
     "/api/auth/:path*",
-    "/api/v1/:path*",
     "/widget",
     "/api/widget",
   ],

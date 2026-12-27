@@ -141,7 +141,9 @@ repo separately through its Git integration.
   `DATABASE_URL`, `BETTER_AUTH_URL`,
   `BETTER_AUTH_SECRET`, `GOODREADS_CREDENTIAL_KEY`, and `CRON_SECRET`.
   `middleware.ts` rate limits
-  `/mcp`, `/oauth/mcp`, `/api/auth/*`, `/api/v1/*`, `/connect`, and `/widget`.
+  `/mcp`, `/oauth/mcp`, `/api/auth/*`, `/connect`, and `/widget`. The public
+  `/api/v1/*` handlers must each call `guardAbuse` instead, so CDN cache hits
+  run no function.
   The daily cron in
   `vercel.json` purges unused anonymous users and unused OAuth clients.
 - `api/auth/[...all].ts` only matches one path segment on Vercel.

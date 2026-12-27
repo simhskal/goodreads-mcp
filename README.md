@@ -392,6 +392,10 @@ RSS key, access token, or session token. Anonymous sign-in
 (`/api/auth/oauth2/register`) have stricter per-IP limits plus a global hourly
 ceiling.
 
+The public `/api/v1/*` widget routes are limited inside their handlers instead
+of in middleware. Middleware runs before the CDN cache, so limiting there would
+run a function and a database write for every cached widget view.
+
 Limits are fixed windows. The shared counters live in `abuse_rate_limits` when
 `DATABASE_URL` is set, so every instance enforces the same budget. A deployment
 without `DATABASE_URL` keeps counters in memory for that instance only. The
