@@ -5,26 +5,27 @@ import {
   RSS_MAX_BYTES,
 } from "@organized-chaos/goodreads-mcp-core";
 import { fromCoreBook } from "./csv.js";
-import type { LibraryRepository } from "./repository.js";
 import type { StoredBook } from "./types.js";
 
 export function parseRss(xml: string, shelf: string): StoredBook[] {
   return parseGoodreadsRss(xml, shelf).map(fromCoreBook);
 }
 
-export async function fetchShelf(
-  repository: LibraryRepository,
+export function shelfCacheKey(
   authUserId: string,
+  goodreadsUserId: string,
+  shelf: string,
+): string {
+  return `rss:${authUserId}:${goodreadsUserId}:${shelf}`;
+}
+
+export async function fetchShelf(
   goodreadsUserId: string,
   rssKey: string | undefined,
   shelf: string,
 ): Promise<StoredBook[]> {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(shelf))
     throw new Error("Invalid shelf name.");
-  const cacheKey = `rss:${authUserId}:${goodreadsUserId}:${shelf}`;
-  const cached = await repository.cachedShelf(cacheKey);
-  if (cached) return cached;
-
   const response = await fetchTextBounded(
     goodreadsRssUrl({ userId: goodreadsUserId, key: rssKey, shelf }),
     {
@@ -38,7 +39,5 @@ export async function fetchShelf(
   );
   if (!response.ok)
     throw new Error(`Goodreads RSS returned HTTP ${response.status}.`);
-  const books = parseRss(response.text, shelf);
-  await repository.cacheShelf(cacheKey, books);
-  return books;
+  return parseRss(response.text, shelf);
 }
