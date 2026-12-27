@@ -1,5 +1,13 @@
 # @organized-chaos/goodreads-mcp
 
+## 0.4.1
+
+### Patch Changes
+
+- 5bc188d: Parse Goodreads library exports in about half the time.
+- Updated dependencies [5bc188d]
+  - @organized-chaos/goodreads-mcp-core@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes
