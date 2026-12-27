@@ -55,14 +55,28 @@ describe("release preview gate", () => {
     ).toBe(false);
   });
 
-  it("wires the pull request job to the verify and dry-run commands", () => {
+  it("wires the pull request job to the dry-run commands", () => {
     const workflow = readFileSync(
       resolve(repoRoot, ".github/workflows/ci.yml"),
       "utf8",
     );
 
-    expect(workflow).toContain("pnpm release:verify");
+    expect(workflow).toContain("run: pnpm release:dry-run");
+    expect(workflow).toContain("run: pnpm check");
     expect(workflow).toContain("pnpm publish -r --dry-run --no-git-checks");
     expect(workflow).toContain("scripts/release-preview-needed.mjs");
+  });
+
+  it("checks a commit once, before the publish step", () => {
+    const workflow = readFileSync(
+      resolve(repoRoot, ".github/workflows/release.yml"),
+      "utf8",
+    );
+    const verify = workflow.indexOf("run: pnpm release:verify");
+
+    expect(verify).toBeGreaterThan(-1);
+    expect(
+      workflow.indexOf("publish-script: pnpm release:publish"),
+    ).toBeGreaterThan(verify);
   });
 });

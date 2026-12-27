@@ -51,6 +51,7 @@ jobs:
       - if: steps.scope.outputs.run == 'true'
         run: pnpm install --frozen-lockfile
       - if: steps.scope.outputs.run == 'true'
-        run: pnpm release:verify
+        # `validate` runs `pnpm check` on this same commit.
+        run: pnpm release:dry-run
       - if: steps.scope.outputs.run == 'true'
         run: pnpm publish -r --dry-run --no-git-checks

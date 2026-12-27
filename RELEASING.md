@@ -33,9 +33,14 @@ pnpm release:verify
 pnpm publish -r --dry-run --no-git-checks
 ```
 
-The `release-preview` CI job runs those last two commands on the
-`changeset-release/main` pull request and on any pull request that changes
-`server.json` or a workspace `package.json`.
+The `release-preview` CI job runs `pnpm release:dry-run` and that last command
+on the `changeset-release/main` pull request and on any pull request that
+changes `server.json` or a workspace `package.json`. The `validate` job runs
+`pnpm check` on the same commit, so the preview does not repeat it.
+
+On `main`, the release job runs `pnpm release:verify` once and then publishes
+what it built with `pnpm release:publish`. That script has no checks of its
+own. To publish by hand, use `pnpm release`, which checks and builds first.
 
 ## MCP Registry
 
