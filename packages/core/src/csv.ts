@@ -44,17 +44,23 @@ function reviewText(value: string | undefined): string | undefined {
   );
 }
 
+const QUOTE = 0x22;
+const COMMA = 0x2c;
+const NEWLINE = 0x0a;
+
 function rows(input: string): string[][] {
   const result: string[][] = [];
   let row: string[] = [];
   let field = "";
   let quoted = false;
 
-  const append = (char: string) => {
-    if (field.length >= MAX_CSV_FIELD_LENGTH) {
+  // Copies a whole run at once; appending per character took about half of the
+  // total parse time.
+  const append = (start: number, end: number) => {
+    if (field.length + end - start > MAX_CSV_FIELD_LENGTH) {
       throw new Error("A CSV field exceeds the length limit.");
     }
-    field += char;
+    field += input.slice(start, end);
   };
   const finishField = () => {
     if (row.length >= MAX_CSV_COLUMNS) {
@@ -74,21 +80,33 @@ function rows(input: string): string[][] {
     result.push(completed);
   };
 
+  let start = 0;
   for (let index = 0; index < input.length; index++) {
-    const char = input[index]!;
+    const code = input.charCodeAt(index);
     if (quoted) {
-      if (char === '"' && input[index + 1] === '"') {
-        append('"');
+      if (code !== QUOTE) continue;
+      if (input.charCodeAt(index + 1) === QUOTE) {
+        // Keep the first quote of an escaped pair and skip the second.
+        append(start, index + 1);
         index++;
-      } else if (char === '"') quoted = false;
-      else append(char);
-    } else if (char === '"') quoted = true;
-    else if (char === ",") finishField();
-    else if (char === "\n") {
+      } else {
+        append(start, index);
+        quoted = false;
+      }
+    } else if (code === QUOTE) {
+      append(start, index);
+      quoted = true;
+    } else if (code === COMMA) {
+      append(start, index);
+      finishField();
+    } else if (code === NEWLINE) {
+      append(start, index);
       if (field.endsWith("\r")) field = field.slice(0, -1);
       finishRow();
-    } else append(char);
+    } else continue;
+    start = index + 1;
   }
+  append(start, input.length);
   if (quoted) throw new Error("Invalid CSV: unterminated quoted field");
   if (field || row.length) {
     if (field.endsWith("\r")) field = field.slice(0, -1);
