@@ -11,17 +11,17 @@
     "migrate": "tsx src/migrate-cli.ts"
   },
   "dependencies": {
-    "@better-auth/cimd": "^1.7.31",
-    "@better-auth/mcp": "^1.7.31",
-    "@better-auth/oauth-provider": "^1.7.31",
+    "@better-auth/cimd": "^1.7.32",
+    "@better-auth/mcp": "^1.7.32",
+    "@better-auth/oauth-provider": "^1.7.32",
     "@organized-chaos/goodreads-mcp-core": "workspace:*",
-    "better-auth": "^1.7.31",
+    "better-auth": "^1.7.32",
     "kysely": "^0.29.10",
     "pg": "^8.23.1",
     "tsx": "^4.23.16"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite": "^0.6.4",
     "@types/pg": "^8.23.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
