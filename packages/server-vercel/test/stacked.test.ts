@@ -101,6 +101,13 @@ describe("/stacked/<widget id>", () => {
     }
   });
 
+  it("finds the widget in the public path as well as the rewritten one", async () => {
+    await repository.importBooks(READER, [book("1")]);
+    const { GET } = await import("../../../api/v1/stacked.js");
+    const url = `${ORIGIN}/stacked/${await widget()}?year=2026`;
+    expect((await GET(new Request(url))).status).toBe(200);
+  });
+
   it("cannot be broken out of by a title", async () => {
     await repository.importBooks(READER, [
       book("1", { title: "</script><b>$& $1" }),

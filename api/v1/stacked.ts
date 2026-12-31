@@ -16,7 +16,7 @@ export async function GET(request: Request): Promise<Response> {
   if (limited) return limited;
 
   const url = new URL(request.url);
-  const widgetId = url.searchParams.get("widget") ?? "";
+  const widgetId = requestedWidget(url);
   const baseUrl = publicBaseUrl();
   try {
     const shared = await sharedYear(
@@ -41,6 +41,12 @@ export async function GET(request: Request): Promise<Response> {
       known ? error.status : 502,
     );
   }
+}
+
+/** Behind the rewrite a function may see the public path or this file's own. */
+function requestedWidget(url: URL): string {
+  const [, fromPath] = /^\/stacked\/([^/]+)\/?$/.exec(url.pathname) ?? [];
+  return fromPath ?? url.searchParams.get("widget") ?? "";
 }
 
 function page(html: string, status = 200): Response {
