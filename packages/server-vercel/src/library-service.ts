@@ -8,7 +8,8 @@ import { decryptCredential } from "./crypto.js";
 import { LibraryRepository } from "./repository.js";
 import { fetchShelf, shelfCacheKey } from "./rss.js";
 import { publicBaseUrl } from "./config.js";
-import { isShelfAllowed, sharedShelves } from "./widget-shelves.js";
+import { isShelfAllowed, sharedShelves, sharesYear } from "./widget-shelves.js";
+import { defaultStackYear, type StackBook } from "../../stacked/src/stack.js";
 import type { WidgetUpdate } from "./types.js";
 
 export interface ConfigureWidgetInput extends WidgetSnippetOptions {
@@ -18,6 +19,14 @@ export interface ConfigureWidgetInput extends WidgetSnippetOptions {
   shelves?: string[];
   showReviews?: boolean;
   showStats?: boolean;
+}
+
+export interface YearInBooks {
+  year: number;
+  years: number[];
+  /** The live feed was full and no export fills in the rest. */
+  partial: boolean;
+  books: StackBook[];
 }
 
 export class StoredLibraryService {
@@ -90,6 +99,28 @@ export class StoredLibraryService {
     };
   }
 
+  /** Books finished in one year, plus the years worth offering. */
+  async yearInBooks(year?: number): Promise<YearInBooks> {
+    try {
+      await this.refreshShelf("read");
+    } catch (error) {
+      // A saved year is better than an error page while Goodreads is down.
+      console.error("Year refresh failed:", message(error));
+    }
+    const { years, partial } = await this.repository.finishedYears(
+      this.authUserId,
+    );
+    const chosen = year ?? defaultStackYear(years);
+    return {
+      year: chosen,
+      years,
+      partial,
+      books: years.includes(chosen)
+        ? await this.repository.finishedIn(this.authUserId, chosen)
+        : [],
+    };
+  }
+
   searchLibrary(query: string, limit: number) {
     return this.repository.search(this.authUserId, query, limit);
   }
@@ -135,6 +166,7 @@ export class StoredLibraryService {
         : {}),
       limit: input.limit ?? 6,
       showStats: widget?.showStats ?? true,
+      sharesYear: widget ? sharesYear(widget) : false,
     });
     if (!widget && snippets.nextStep) {
       snippets.nextStep +=
@@ -216,6 +248,7 @@ export class StoredLibraryService {
         theme: created.defaultTheme,
         limit: input.limit ?? 6,
         showStats: created.showStats,
+        sharesYear: sharesYear(created),
       }),
     };
   }

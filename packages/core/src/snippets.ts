@@ -10,6 +10,8 @@ export interface WidgetSnippetInput {
   limit?: number;
   showStats?: boolean;
   hideBadge?: boolean;
+  /** False when the widget hides what the year-in-books page needs. */
+  sharesYear?: boolean;
 }
 
 export interface WidgetSnippets {
@@ -18,6 +20,8 @@ export interface WidgetSnippets {
   svgMarkdown: string;
   jsonUrl?: string;
   studioUrl: string;
+  /** Public page that draws the reader's year as a stack of books. */
+  stackedUrl?: string;
   /** How to enable a live embed when only a link or template is available. */
   nextStep?: string;
 }
@@ -130,6 +134,9 @@ export function widgetSnippets(input: WidgetSnippetInput): WidgetSnippets {
     svgMarkdown,
     jsonUrl,
     studioUrl,
+    ...(widgetId && input.sharesYear !== false
+      ? { stackedUrl: `${baseUrl}/stacked/${widgetId}` }
+      : {}),
     ...(widgetId
       ? {}
       : {

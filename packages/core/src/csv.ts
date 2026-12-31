@@ -154,6 +154,7 @@ export function parseGoodreadsCsv(input: string): Book[] {
         yearPublished: parseNumber(
           record["Year Published"] || record["Original Publication Year"],
         ),
+        originalYearPublished: parseNumber(record["Original Publication Year"]),
         dateRead: parseDate(record["Date Read"]),
         dateAdded: parseDate(record["Date Added"]),
         review: reviewText(record["My Review"]),

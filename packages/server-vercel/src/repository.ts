@@ -1,3 +1,4 @@
+import type { StackBook } from "../../stacked/src/stack.js";
 import { randomBytes } from "node:crypto";
 import type { QueryResultRow } from "pg";
 import type {
@@ -111,6 +112,10 @@ export function goodreadsBookInsertSql(rowCount: number): string {
        IS DISTINCT FROM (${BOOK_UPDATE_COLUMNS.map((name) => `EXCLUDED.${name}`).join(", ")})`;
 }
 
+/** Matches the most books one widget request can return. */
+const PUBLIC_BOOK_LIMIT = 100;
+const DATE_READ = "NULLIF(date_read, '')::date";
+
 export class LibraryRepository {
   constructor(private readonly db: Database) {}
 
@@ -189,6 +194,49 @@ export class LibraryRepository {
        FROM goodreads_books WHERE auth_user_id = $1 AND (shelf = $2 OR $2 = ANY(shelves))
        ORDER BY COALESCE(date_read, date_added) DESC NULLS LAST LIMIT $3`,
       [authUserId, shelf, limit],
+    );
+    return result.rows;
+  }
+
+  /**
+   * Years a public page may show: those among the newest finished books a
+   * widget already serves, so a share link does not open up older history.
+   */
+  async finishedYears(
+    authUserId: string,
+  ): Promise<{ years: number[]; partial: boolean }> {
+    const result = await this.db.query<{ years: number[]; partial: boolean }>(
+      `WITH finished AS (
+         SELECT ${DATE_READ} AS day, source FROM goodreads_books
+         WHERE auth_user_id = $1 AND shelf = 'read'
+       ), recent AS (
+         SELECT day FROM finished WHERE day IS NOT NULL
+         ORDER BY day DESC LIMIT ${PUBLIC_BOOK_LIMIT}
+       )
+       SELECT
+         ARRAY(SELECT DISTINCT EXTRACT(YEAR FROM day)::int AS year
+               FROM recent ORDER BY year DESC) AS years,
+         (SELECT COUNT(*) >= ${PUBLIC_BOOK_LIMIT}
+            AND COUNT(*) FILTER (WHERE source = 'csv') = 0
+          FROM finished) AS partial`,
+      [authUserId],
+    );
+    return result.rows[0] ?? { years: [], partial: false };
+  }
+
+  /** Live rows come first so that they win over an older export. */
+  async finishedIn(authUserId: string, year: number): Promise<StackBook[]> {
+    const result = await this.db.query<StackBook>(
+      `SELECT goodreads_id AS "goodreadsId", title, author, shelf, rating,
+        average_rating AS "averageRating",
+        to_char(${DATE_READ}, 'YYYY-MM-DD') AS "dateRead", pages,
+        -- An export stores the edition's year, which would misdate a classic.
+        CASE WHEN source = 'rss' THEN year_published END AS "yearPublished"
+       FROM goodreads_books
+       WHERE auth_user_id = $1 AND shelf = 'read'
+         AND EXTRACT(YEAR FROM ${DATE_READ}) = $2
+       ORDER BY source DESC, ${DATE_READ}`,
+      [authUserId, year],
     );
     return result.rows;
   }

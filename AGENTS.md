@@ -43,6 +43,7 @@ packages/core           RSS parsing, CSV import, library queries, stats, Open Li
 packages/server-local   stdio MCP server, published to npm as `@organized-chaos/goodreads-mcp`
 packages/server-vercel  Vercel OAuth 2.1 provider, Postgres storage, onboarding UI
 packages/widget         Embeddable bookshelf widget (web component and React)
+packages/stacked        Year-in-books drawing, shared by the browser page and the PNG route
 api/server.ts           Single-user Vercel Streamable HTTP endpoint (rewritten from /mcp)
 public/index.html       Static landing page for the Vercel deployment
 ```
@@ -160,6 +161,8 @@ repo separately through its Git integration.
   `/mcp`, `/oauth/mcp`, `/api/auth/*`, `/connect`, and `/widget`. The public
   `/api/v1/*` handlers must each call `guardAbuse` instead, so CDN cache hits
   run no function.
+  `/stacked/<widget id>` is a rewrite to `/api/v1/stacked` and follows the
+  same rule.
   The daily cron in
   `vercel.json` purges unused anonymous users and unused OAuth clients.
 - `api/auth/[...all].ts` only matches one path segment on Vercel.

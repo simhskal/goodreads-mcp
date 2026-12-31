@@ -5,6 +5,7 @@ import {
   MemoryRateLimitStore,
   PostgresRateLimitStore,
   abuseCheckValue,
+  abuseSurface,
   applicableLimits,
   clientIp,
   enforceAbuseControl,
@@ -293,16 +294,27 @@ describe("cached widget routes", () => {
     ).toEqual([]);
   });
 
+  it("limits the public stacked path like the routes behind it", () => {
+    expect(abuseSurface("/stacked/w_abcdefghijklmnopqrstuvwx")).toBe("widget");
+    expect(
+      middlewareConfig.matcher.filter((path) => path.startsWith("/stacked")),
+    ).toEqual([]);
+  });
+
   it.skipIf(Boolean(process.env.DATABASE_URL)).each([
-    ["card", () => import("../../../api/v1/card.svg.js")],
-    ["preview", () => import("../../../api/v1/preview.js")],
-    ["widget", () => import("../../../api/v1/widget/[widgetId].js")],
-  ])("limits %s requests in the handler", async (name, load) => {
+    ["card", "192.0.2.41", () => import("../../../api/v1/card.svg.js")],
+    ["preview", "192.0.2.42", () => import("../../../api/v1/preview.js")],
+    [
+      "widget",
+      "192.0.2.43",
+      () => import("../../../api/v1/widget/[widgetId].js"),
+    ],
+    ["stacked", "192.0.2.44", () => import("../../../api/v1/stacked.js")],
+  ])("limits %s requests in the handler", async (name, ip, load) => {
     const { GET } = await load();
     const path = `/api/v1/${name}`;
     const allowed = limit(path, "GET", "widget-ip").limit;
-    const call = () =>
-      GET(request(path, { "x-real-ip": `192.0.2.${name.length}` }, "GET"));
+    const call = () => GET(request(path, { "x-real-ip": ip }, "GET"));
 
     for (let attempt = 0; attempt < allowed; attempt += 1) {
       expect((await call()).status).not.toBe(429);

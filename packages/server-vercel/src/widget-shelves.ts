@@ -31,3 +31,10 @@ export function isShelfAllowed(
 ): boolean {
   return sharedShelves(config).includes(shelf);
 }
+
+/** The year-in-books page is reading totals drawn from the read shelf. */
+export function sharesYear(
+  config: Pick<WidgetConfig, "allowedShelves" | "showStats">,
+): boolean {
+  return config.showStats && isShelfAllowed(config, "read");
+}
