@@ -1,0 +1,23 @@
+{
+  "name": "@goodreads-mcp/stacked",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A reading year drawn as a physical stack of books",
+  "type": "module",
+  "scripts": {
+    "pretypecheck": "pnpm --filter @organized-chaos/goodreads-mcp-core build",
+    "build": "pnpm typecheck && node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "pnpm --filter @organized-chaos/goodreads-mcp-core build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@organized-chaos/goodreads-mcp-core": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT"
+}

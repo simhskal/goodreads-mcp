@@ -20,7 +20,9 @@ export interface Book {
   dateUpdated?: string;
   dateStarted?: string;
   pages?: number;
+  /** The edition's year. See `originalYearPublished` for the work itself. */
   yearPublished?: number;
+  originalYearPublished?: number;
   publisher?: string;
   binding?: string;
   review?: string;

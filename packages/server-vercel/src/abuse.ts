@@ -401,6 +401,7 @@ export function abuseSurface(pathname: string): AbuseSurface | null {
   if (path === "/connect" || path === "/api/connect") return "connect";
   if (path === "/widget" || path === "/api/widget") return "widget-manage";
   if (path === "/api/v1" || path.startsWith("/api/v1/")) return "widget";
+  if (path.startsWith("/stacked/")) return "widget";
   return null;
 }
 

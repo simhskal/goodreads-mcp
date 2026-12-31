@@ -14,6 +14,7 @@ export * from "./purge.js";
 export * from "./repository.js";
 export * from "./rss.js";
 export * from "./snippets.js";
+export * from "./stacked.js";
 export * from "./types.js";
 export * from "./widget-page.js";
 export * from "./widget.js";

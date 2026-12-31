@@ -13,6 +13,12 @@
     },
     "api/cron/purge-unused.ts": {
       "maxDuration": 60
+    },
+    "api/v1/stacked.ts": {
+      "includeFiles": "public/stacked/index.html"
+    },
+    "api/v1/stacked.png.ts": {
+      "includeFiles": "packages/stacked/assets/*.ttf"
     }
   },
   "crons": [
@@ -187,6 +193,10 @@
     {
       "source": "/widget",
       "destination": "/api/widget"
+    },
+    {
+      "source": "/stacked/:widget(w_[A-Za-z0-9_-]+)",
+      "destination": "/api/v1/stacked?widget=:widget"
     },
     {
       "source": "/consent",

@@ -248,7 +248,7 @@ export function registerTools<T extends Pick<McpServer, "registerTool">>(
     {
       title: "Get a bookshelf widget",
       description:
-        "Return HTML, React, SVG Markdown and the widget studio URL. Supply a shared shelf for a manually configured widget ID. OAuth selects an enabled widget and returns its widgetId. Without a widget, return Goodreads links or a setup template with nextStep.",
+        "Return HTML, React, SVG Markdown, the widget studio URL and, for a widget that shares it, a stackedUrl page showing the year's books as a stack. Supply a shared shelf for a manually configured widget ID. OAuth selects an enabled widget and returns its widgetId. Without a widget, return Goodreads links or a setup template with nextStep.",
       inputSchema: {
         ...widgetOptions,
         limit: z
@@ -322,7 +322,9 @@ export function registerPrompts<T extends Pick<McpServer, "registerPrompt">>(
             type: "text",
             text: `Call reading_brief${year ? ` for ${year}` : ""} and reading_stats${
               year ? ` for ${year}` : ""
-            }. Present the brief as written, then add at most three observations that are directly supported by the returned numbers. Do not invent themes.`,
+            }. Present the brief as written, then add at most three observations that are directly supported by the returned numbers. Do not invent themes. Then call get_widget_snippet. If it returns a stackedUrl, offer that link${
+              year ? ` with ?year=${year} added` : ""
+            } as a picture of the year to share. Never turn on public sharing for this.`,
           },
         },
       ],

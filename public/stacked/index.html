@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#22305a" />
+    <!-- share:start -->
+    <title>Stacked: your reading year as a pile of books</title>
+    <meta
+      name="description"
+      content="Every book you finished this year, stacked, each spine as thick as its page count. Drop in your Goodreads export. It never leaves your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="How tall was your reading year?" />
+    <meta
+      property="og:description"
+      content="Every book you finished, stacked, each spine as thick as its page count."
+    />
+    <meta
+      property="og:url"
+      content="https://goodreads-mcp-chi.vercel.app/stacked/"
+    />
+    <meta
+      property="og:image"
+      content="https://goodreads-mcp-chi.vercel.app/api/v1/stacked.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A cut-paper reader sitting on a tall stack of books beside a measuring tape."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:image"
+      content="https://goodreads-mcp-chi.vercel.app/api/v1/stacked.png"
+    />
+    <link
+      rel="canonical"
+      href="https://goodreads-mcp-chi.vercel.app/stacked/"
+    />
+    <!-- share:end -->
+    <link
+      rel="preload"
+      href="/fonts/im-fell-english-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/stacked/stacked.css" />
+    <script>
+      window.va =
+        window.va ||
+        function () {
+          (window.vaq = window.vaq || []).push(arguments);
+        };
+      // A widget id is a share link, so it stays out of analytics.
+      window.va("beforeSend", function (event) {
+        var url = new URL(event.url);
+        url.search = "";
+        url.pathname = url.pathname.replace(/^\/stacked\/w_.*/, "/stacked/id");
+        return Object.assign({}, event, { url: url.toString() });
+      });
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/">Goodreads MCP</a>
+      <a href="#make">Make yours</a>
+    </header>
+
+    <main>
+      <div class="pile" id="pile"></div>
+
+      <div class="story">
+        <section class="opening">
+          <p class="alert" id="alert" role="status"></p>
+          <h1><span id="year"></span> stacked.</h1>
+          <p class="height" id="height"></p>
+          <p class="landmark" id="landmark"></p>
+          <p class="summary" id="summary"></p>
+          <nav id="years" aria-label="Year" hidden></nav>
+          <a class="button demo-only" href="#make">How tall was yours?</a>
+        </section>
+        <div id="chapters"></div>
+      </div>
+    </main>
+
+    <section class="share" id="share" hidden>
+      <img
+        id="preview"
+        alt="The stack as a picture to share"
+        width="1080"
+        height="1350"
+      />
+      <div>
+        <h2>Take it with you.</h2>
+        <p>Sized for a post or a story.</p>
+        <div class="actions">
+          <button type="button" data-save="post">Save for a post</button>
+          <button type="button" data-save="story">Save for a story</button>
+          <button type="button" id="copy" hidden>Copy link</button>
+        </div>
+        <div class="notes" id="notes"></div>
+      </div>
+    </section>
+
+    <section class="make" id="make">
+      <h2>How tall was your year?</h2>
+      <ol>
+        <li>
+          Open
+          <a href="https://www.goodreads.com/review/import" rel="noreferrer"
+            >Goodreads import and export</a
+          >
+          on a computer and choose <strong>Export Library</strong>.
+        </li>
+        <li>Drop the file anywhere on this page, or pick it here.</li>
+      </ol>
+      <label class="button"
+        >Choose your export<input
+          id="export"
+          type="file"
+          accept=".csv,text/csv"
+      /></label>
+      <p class="status" id="status" role="status"></p>
+      <p class="small">
+        Your file is read in this browser and never uploaded. Want a live link
+        that keeps up with your shelves? <a href="/#setup">Connect Goodreads</a>
+        and turn on a widget.
+      </p>
+    </section>
+
+    <script id="stack-data" type="application/json"></script>
+    <script type="module" src="/sdk/stacked.js"></script>
+    <noscript>This page draws your books with JavaScript.</noscript>
+  </body>
+</html>

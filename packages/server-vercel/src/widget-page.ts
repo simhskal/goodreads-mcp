@@ -1,6 +1,7 @@
 import { escapeHtml } from "./html.js";
 import { widgetSnippets } from "./snippets.js";
 import type { WidgetConfig } from "./types.js";
+import { sharesYear } from "./widget-shelves.js";
 
 export interface WidgetManageInput {
   widgets: WidgetConfig[];
@@ -52,6 +53,7 @@ export function widgetManageContent(input: WidgetManageInput): string {
         layout: widget.defaultLayout,
         theme: widget.defaultTheme,
         showStats: widget.showStats,
+        sharesYear: sharesYear(widget),
       });
       const formId = `update-${widget.widgetId}`;
       return `<div class="widget-card">
@@ -109,6 +111,7 @@ export function widgetManageContent(input: WidgetManageInput): string {
         </div>
 
         <pre>${escapeHtml(snippets.html)}</pre>
+        ${stackedLink(widget, snippets.stackedUrl)}
         <p class="note"><a href="${escapeHtml(
           snippets.studioUrl,
         )}">Open in the studio</a> · <a href="/">Back to the site</a></p>
@@ -135,6 +138,13 @@ export function widgetManageContent(input: WidgetManageInput): string {
       <button type="submit">Create widget</button>
     </form>
   </div>`;
+}
+
+function stackedLink(widget: WidgetConfig, url: string | undefined): string {
+  if (!widget.enabled) return "";
+  return url
+    ? `<p><a href="${escapeHtml(url)}">See your year as a stack of books</a>. Anyone with the link can.</p>`
+    : `<p class="note">To get your year as a stack of books, share the read shelf and show reading totals.</p>`;
 }
 
 function options(values: string[], selected: string): string {

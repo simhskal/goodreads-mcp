@@ -67,6 +67,16 @@ describe("Goodreads library export", () => {
     });
   });
 
+  it("keeps the original year apart from the edition's", () => {
+    const [classic] = parseGoodreadsCsv(
+      "Title,Author,Year Published,Original Publication Year\nLow Tide,Bo Reyes,2004,1891",
+    );
+    expect(classic).toMatchObject({
+      yearPublished: 2004,
+      originalYearPublished: 1891,
+    });
+  });
+
   it("does not keep private notes from the export", () => {
     expect(JSON.stringify(books)).not.toContain("secret-note-should-not-leak");
     expect(fixture).toContain("secret-note-should-not-leak");

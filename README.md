@@ -103,7 +103,7 @@ Put a live shelf on a website or a GitHub profile. Build one at
 [`/widget`](https://goodreads-mcp-chi.vercel.app/widget), or ask your client
 for `get_widget_snippet`. Try `{"shelf":"read","layout":"grid","theme":"dark"}`.
 The tool returns `html`, `react`, `svgMarkdown`,
-and `studioUrl` without changing what you share.
+`studioUrl`, and `stackedUrl` when available, without changing what you share.
 
 - OAuth uses an enabled widget that shares the requested shelf. For local
   stdio, set `GOODREADS_WIDGET_ID`. For self-hosted, header-based `/mcp`,
@@ -143,6 +143,26 @@ pick up the change within about two minutes. A widget serves `read`,
 any other shelf name returns 404. React
 components, the typed client, and every attribute are documented in
 [`packages/widget`](packages/widget/README.md).
+
+## Your year, stacked
+
+[`/stacked`](https://goodreads-mcp-chi.vercel.app/stacked/) draws a year of
+reading as a pile of books, each spine as thick as its page count, with a tape
+measure beside it. There are two ways in:
+
+- **Drop in your Goodreads export.** No account. The CSV is parsed in the
+  browser and never uploaded. Save the picture for a post or a story.
+- **Share a live link.** With an enabled widget that shares the `read` shelf
+  and shows reading totals, `/stacked/YOUR_WIDGET_ID` keeps up with your shelf
+  and has its own link preview. `get_widget_snippet` returns it as
+  `stackedUrl`. Add `?year=2025` for another year. The link follows the
+  widget: hidden ratings stay hidden, reviews never appear, and disabling or
+  rotating the widget turns it off.
+
+A live link offers only the years found among your 100 most recently finished
+books. Height assumes 400 pages to the inch. Books without a page count are
+drawn thin and left out of the height, and books without a finish date belong
+to no year.
 
 ## Run locally
 
@@ -435,10 +455,11 @@ packages/core           RSS, CSV, library queries, stats, Open Library
 packages/server-local   stdio MCP server published as @organized-chaos/goodreads-mcp
 packages/server-vercel  OAuth, Postgres storage, and hosted library service
 packages/widget         Embeddable shelf web component, React wrapper, and client
+packages/stacked        Year-in-books drawing, story, and the /stacked page script
 api/server.ts           Vercel endpoint at /mcp (OAuth on the shared host, headers when self-hosted)
 api/oauth-mcp.ts        OAuth Vercel Streamable HTTP endpoint at /oauth/mcp
 api/health.ts           Config health check; does not open a database connection
-api/v1/                 Public widget JSON, SVG card, and landing-page preview
+api/v1/                 Public widget JSON, SVG card, landing-page preview, and /stacked links
 api/widget.ts           Widget builder page at /widget
 ```
 
